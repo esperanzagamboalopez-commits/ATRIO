@@ -331,6 +331,10 @@ def save_changes(delta,ids,number):
             if old!=expected:
                 raise ValueError('El registro cambió en otra pantalla. Se cargó su versión más reciente. Revisa el cambio antes de guardar.')
             if k=='pea':
+                # Fase 1 (N7): la vía HTML escribe directo en la tabla status,
+                # sin pasar por C.update_status; validar aquí también.
+                if val['doc'] not in C.ESTADOS_DOC or (val['mce'] not in C.ESTADOS_MCE and val['mce'] not in C.ESTADOS_MCE_REGULAR):
+                    raise ValueError('Estado no válido. Usa solo los estados de la lista.')
                 db.execute('INSERT OR REPLACE INTO status(group_id,doc,mce,note) VALUES(?,?,?,?)',(uid,val['doc'],val['mce'],val.get('note','')))
             if val is None:current.pop(ident,None)
             else:current[ident]=val
