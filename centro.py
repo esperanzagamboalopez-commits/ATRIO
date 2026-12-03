@@ -638,16 +638,111 @@ def mce_excel(g,values):
   if isinstance(cell.value,str) and cell.value.startswith(('=','+','-','@')):cell.value="'"+cell.value
  out=io.BytesIO();w.save(out);event(g['id'],'Excel MCE preparado',{'curso':g['nombre']});return out.getvalue()
 
+# Archivos de datos que el respaldo debe incluir, además de RES/OUT/ARCH.
+# (Paso 0, N14: el manual prometía normateca y auditoría SISAE, pero el
+# respaldo no los incluía.) .streamlit/secrets.toml NUNCA se incluye.
+_BACKUP_EXTRAS=('normateca.sqlite3','borradores_reprogramacion.json')
+# memoria_carpetas.json NO se respalda: contiene la llave de Gemini
+# (la propuesta aprobada lo excluye; ATRIO lo regenera solo).
+
+def _sqlite_a_bytes(ruta):
+ """Copia consistente de una base SQLite a bytes (API backup de sqlite3).
+ Devuelve None si el archivo no existe."""
+ if not ruta.is_file():return None
+ tmp=DATA/('respaldo_tmp_'+str(uuid.uuid4())+'.sqlite3')
+ try:
+  origen=sqlite3.connect(ruta)
+  try:
+   destino=sqlite3.connect(tmp)
+   try:origen.backup(destino)
+   finally:destino.close()
+  finally:origen.close()
+  return tmp.read_bytes()
+ finally:
+  try:tmp.unlink()
+  except OSError:pass
+
 def backup():
- out=io.BytesIO()
+ """Respaldo completo de datos (ZIP en memoria).
+ Incluye: atrio.sqlite3 (copia consistente), normateca.sqlite3, la
+ auditoría SISAE, borradores_reprogramacion.json,
+ recursos (RES), salidas (OUT) y versiones (ARCH). Nunca incluye
+ .streamlit/secrets.toml, datos/memoria_carpetas.json (contiene la llave
+ de Gemini; ATRIO lo regenera solo) ni archivos *.lock. El ZIP lleva un manifiesto
+ MANIFIESTO_RESPALDO.json con lo incluido y lo que faltaba."""
+ out=io.BytesIO();incluidos=[];faltantes=[]
  with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+  # 1. Base principal: copia consistente (código original, sin cambios).
   con=connect();dest=sqlite3.connect(':memory:');con.backup(dest);con.close()
-  # Copy consistent SQLite backup using a unique temporary name.
   tmp=DATA/(str(uuid.uuid4())+'.sqlite3');disk=sqlite3.connect(tmp);dest.backup(disk);disk.close();dest.close();z.write(tmp,'datos/atrio.sqlite3');tmp.unlink()
+  incluidos.append('datos/atrio.sqlite3')
+  # 2. Archivos sueltos de datos/ que el manual promete respaldar.
+  for nombre in _BACKUP_EXTRAS:
+   ruta=DATA/nombre
+   if not ruta.is_file():faltantes.append('datos/'+nombre);continue
+   contenido=_sqlite_a_bytes(ruta) if ruta.suffix in ('.sqlite3','.sqlite') else ruta.read_bytes()
+   z.writestr('datos/'+nombre,contenido);incluidos.append('datos/'+nombre)
+  # 3. Auditoría SISAE (carpeta completa; las SQLite con copia consistente).
+  auditoria=DATA/'DATOS_AUDITORIA_SISAE'
+  if auditoria.is_dir():
+   for p in sorted(auditoria.rglob('*')):
+    if not p.is_file() or p.suffix=='.lock' or '__pycache__' in p.parts:continue
+    rel='datos/DATOS_AUDITORIA_SISAE/'+str(p.relative_to(auditoria)).replace('\\','/')
+    contenido=_sqlite_a_bytes(p) if p.suffix in ('.sqlite3','.sqlite') else p.read_bytes()
+    z.writestr(rel,contenido);incluidos.append(rel)
+  else:faltantes.append('datos/DATOS_AUDITORIA_SISAE/')
+  # 4. Recursos, salidas y versiones (código original; ahora sin __pycache__).
   for directory in [RES,OUT,ARCH]:
    for p in directory.rglob('*'):
-    if p.is_file():z.write(p,str(p.relative_to(ROOT)))
+    if p.is_file() and '__pycache__' not in p.parts:
+     arc=str(p.relative_to(ROOT));z.write(p,arc);incluidos.append(arc)
+  z.writestr('MANIFIESTO_RESPALDO.json',json.dumps({'fecha':now(),'incluidos':incluidos,'faltantes':faltantes,'excluidos_siempre':['.streamlit/secrets.toml','datos/memoria_carpetas.json','*.lock','__pycache__']},ensure_ascii=False,indent=2))
  return out.getvalue()
+
+def restore(origen):
+ """Restaura un respaldo creado por backup().
+ `origen`: bytes del ZIP o ruta al archivo ZIP. Devuelve el manifiesto.
+ Antes de tocar nada guarda un respaldo de seguridad del estado actual
+ en datos/versiones/ (RESPALDO_ANTES_DE_RESTAURAR_*.zip). No toca
+ .streamlit/ jamás y no borra archivos: sobrescribe solo los que trae
+ el respaldo. Se niega a restaurar si hay trabajos de PEA en curso
+ ('En cola' o 'En proceso') o si el ZIP no es un respaldo válido."""
+ raw=Path(origen).read_bytes() if isinstance(origen,(str,Path)) else bytes(origen)
+ with zipfile.ZipFile(io.BytesIO(raw)) as z:
+  nombres=z.namelist()
+  if 'MANIFIESTO_RESPALDO.json' not in nombres:
+   raise ValueError('El ZIP no es un respaldo de ATRIO (falta MANIFIESTO_RESPALDO.json). No se restauró nada.')
+  for n in nombres:
+   partes=n.replace('\\','/').split('/')
+   if n.startswith(('/','\\')) or '..' in partes or any(':' in p for p in partes) or n.replace('\\','/').lower().startswith('.streamlit/') or n.lower().endswith('secrets.toml'):
+    raise ValueError('El respaldo contiene una ruta no permitida: '+n+'. No se restauró nada.')
+  if 'datos/atrio.sqlite3' not in nombres:
+   raise ValueError('El respaldo no trae datos/atrio.sqlite3. No se restauró nada.')
+  manifiesto=json.loads(z.read('MANIFIESTO_RESPALDO.json'))
+  # ¿Trabajos en curso? Restaurar reemplazaría la base y los dejaría huérfanos.
+  try:
+   with connect() as c:
+    en_curso=c.execute("SELECT COUNT(*) FROM pea_jobs WHERE status IN ('En cola','En proceso')").fetchone()[0]
+  except Exception:en_curso=0
+  if en_curso:
+   raise ValueError(f'Hay {en_curso} trabajo(s) de PEA en curso. Espera a que terminen antes de restaurar. No se restauró nada.')
+  # Respaldo de seguridad del estado actual.
+  ARCH.mkdir(parents=True,exist_ok=True)
+  sello=datetime.now(ZoneInfo('America/Mexico_City')).strftime('%Y%m%d_%H%M%S')
+  seguridad=ARCH/('RESPALDO_ANTES_DE_RESTAURAR_'+sello+'.zip')
+  seguridad.write_bytes(backup())
+  # Extracción a carpeta temporal (rutas ya validadas) y sobrescritura.
+  with tempfile.TemporaryDirectory(prefix='atrio_restore_') as tmp:
+   tmpdir=Path(tmp);z.extractall(tmpdir)
+   origen_sqlite=tmpdir/'datos'/'atrio.sqlite3';destino_sqlite=DATA/'atrio.sqlite3'
+   tmp_destino=DATA/('atrio_restaurar_'+str(uuid.uuid4())+'.sqlite3')
+   shutil.copyfile(origen_sqlite,tmp_destino);os.replace(tmp_destino,destino_sqlite)
+   for n in nombres:
+    if n in ('MANIFIESTO_RESPALDO.json','datos/atrio.sqlite3'):continue
+    src=tmpdir/n;dst=ROOT/n
+    dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
+ event(None,'Respaldo restaurado',{'manifiesto':manifiesto,'seguridad':str(seguridad.relative_to(ROOT))})
+ return manifiesto
 
 def save_profile(name,values,signature_bytes=None,signature_ext=None):
  path=RES/'Plantilla_Datos_Docentes_PEA_CECATI31.xlsx'

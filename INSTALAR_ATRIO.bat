@@ -64,11 +64,10 @@ if exist ".streamlit\secrets.toml" (
   echo Ya existe una contrasena configurada en .streamlit\secrets.toml
 ) else (
   echo Define la contrasena con la que entraras a ATRIO.
-  set /p CLAVE=Contrasena nueva: 
-  if "!CLAVE!"=="" (
-    echo [AVISO] No escribiste contrasena. Se usara "atrio" solo para pruebas.
-    set "CLAVE=atrio"
-  )
+  echo (La contrasena no puede quedar vacia. Evita los caracteres ! y ^,
+  echo  que el instalador puede interpretar mal.)
+  call :PEDIR_CLAVE
+  if errorlevel 1 exit /b 1
   > ".streamlit\secrets.toml" echo ATRIO_PASSWORD = "!CLAVE!"
   echo [OK] Contrasena guardada en .streamlit\secrets.toml
 )
@@ -79,3 +78,23 @@ echo   Instalacion terminada.
 echo   Abre ATRIO con: INICIAR_ATRIO.bat
 echo ============================================================
 pause
+exit /b 0
+
+REM --- Subrutina: pedir una contrasena no vacia (maximo 3 intentos) ---
+REM Paso 0 (seguridad): antes, si no se escribia nada, la instalacion
+REM ponia la contrasena por defecto "atrio" y cualquiera podia entrar.
+REM Ahora la instalacion se cancela si no se escribe una contrasena.
+:PEDIR_CLAVE
+set "INTENTOS=0"
+:REPETIR_CLAVE
+set "CLAVE="
+set /p CLAVE=Contrasena nueva: 
+if not "!CLAVE!"=="" exit /b 0
+set /a INTENTOS+=1
+echo [ERROR] La contrasena no puede estar vacia. Intento !INTENTOS! de 3.
+if !INTENTOS! GEQ 3 (
+  echo No se configuro ninguna contrasena. Vuelve a ejecutar la instalacion.
+  pause
+  exit /b 1
+)
+goto REPETIR_CLAVE

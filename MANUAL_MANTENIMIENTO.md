@@ -18,8 +18,15 @@ Haga doble clic en **`RESPALDAR_ATRIO.bat`**. El script:
 3. Incluye:
    - Copia consistente de `atrio.sqlite3` (usa `sqlite3.Connection.backup`, no copia en
      caliente un archivo abierto).
-   - `normateca.sqlite3` y `datos\normateca\`.
+   - `normateca.sqlite3` (copia consistente; no existe una carpeta `datos\normateca\`).
+   - La carpeta `datos\DATOS_AUDITORIA_SISAE\` completa (auditoría SISAE).
+   - `datos\borradores_reprogramacion.json`.
    - `datos\recursos\`, `datos\salidas\` y `datos\versiones\`.
+   - Un manifiesto `MANIFIESTO_RESPALDO.json` con la lista de archivos incluidos
+     y de los que faltaban al momento del respaldo.
+   - Nunca incluye `.streamlit\secrets.toml` (contraseña y llave de Gemini),
+     `datos\memoria_carpetas.json` (también contiene la llave; ATRIO lo
+     regenera solo) ni archivos `*.lock`.
 
 ### Respaldo desde el código
 
@@ -40,6 +47,22 @@ ZIP, de modo que el respaldo es válido aunque ATRIO esté en uso.
 ---
 
 ## 2. Restauración
+
+### Restauración desde ATRIO (recomendada)
+
+1. En ATRIO, vaya a **Respaldos** y suba el archivo ZIP del respaldo.
+2. Marque la casilla de confirmación y pulse **Restaurar este respaldo**.
+3. Antes de tocar nada, ATRIO guarda un respaldo de seguridad del estado
+   actual en `datos\versiones\RESPALDO_ANTES_DE_RESTAURAR_*.zip`.
+4. La restauración se niega si hay trabajos de PEA en curso o si el ZIP no
+   es un respaldo válido (sin manifiesto o sin `atrio.sqlite3`).
+5. Cierre ATRIO y vuelva a abrirlo con `INICIAR_ATRIO.bat`.
+6. Verifique el número de grupos en **Programación** y la integridad con
+   `.venv\Scripts\python.exe verificar_instalacion.py`.
+7. La restauración no toca `.streamlit\secrets.toml`: la contraseña y la
+   llave de Gemini quedan como estaban.
+
+### Restauración manual (alternativa, si la app no abre)
 
 1. Cierre ATRIO.
 2. Renombre la carpeta actual `datos\` a `datos_antes_de_restaurar\`.
