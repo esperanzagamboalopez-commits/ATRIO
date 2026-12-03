@@ -557,6 +557,19 @@ def sisae_bytes(raw):
    if n not in names:raise ValueError(f'Falta {n}')
   return {n:dbf(z.read(names[n])) for n in ['PROG_CURSOS1.DBF','INSCRIPCION.DBF']}
 
+# Cadena de modelos de respaldo (Fase 1, N1). gemini-1.5-flash y
+# gemini-1.5-pro están RETIRADOS (404) y no deben usarse. gemini-2.5-flash
+# fue el modelo de la cadena v6.13 y es el valor por defecto del campo
+# Modelo en Ajustes; verificar en el codespace que sigue disponible
+# (prueba F1-5). gemini-flash-latest es el modelo por defecto del motor.
+MODELOS_GENERACION=['gemini-3.8-flash','gemini-2.5-flash','gemini-flash-latest']
+# Presupuesto total de la cadena (segundos). trabajos.py corta a los 600 s;
+# se reservan 120 s para validación, Word y registro en base de datos.
+PRESUPUESTO_GENERACION_SEG=480
+# Un intento por modelo: la cadena es el reintento (el motor ya no espera
+# 10/30/60 s entre reintentos del mismo modelo).
+INTENTOS_POR_MODELO=1
+
 def generate(g,participants,mode='cache',academic=None,progress=None,job_id=None):
  validate_group_current(g)
  if g['tipo']!='Extensión':raise ValueError('Generación Word disponible solo para extensión. Regular no requiere PEA; repositorio necesita su original y adaptación.')
@@ -573,25 +586,32 @@ def generate(g,participants,mode='cache',academic=None,progress=None,job_id=None
  report=motor.revisar_calendario(course,RES)
  if report.startswith('ERROR:'):raise ValueError(report)
  with contextlib.redirect_stdout(progress or io.StringIO()):
-  os.environ["GEMINI_MAX_INTENTOS"] = "3"
+  intentos=[]
   if academic is not None:
       content = academic
   else:
-      modelos = ["gemini-3.8-flash"]
       content = None
       ultimo_error = None
-      for mod in modelos:
-          os.environ['GEMINI_MODELO'] = mod
+      inicio_generacion=time.monotonic()
+      for mod in MODELOS_GENERACION:
+          if time.monotonic()-inicio_generacion>PRESUPUESTO_GENERACION_SEG:
+              ultimo_error='Se agotó el presupuesto de tiempo de la cadena de modelos ('+str(PRESUPUESTO_GENERACION_SEG)+' s).'
+              break
+          os.environ['GEMINI_MODELO']=mod
+          os.environ['GEMINI_MAX_INTENTOS']=str(INTENTOS_POR_MODELO)
+          inicio_modelo=time.monotonic()
           try:
               if progress: progress.stage(f'Intentando generar con el modelo {mod}...')
               content = motor.contenido_ia(course, RES, mode)
+              intentos.append({'modelo':mod,'segundos':round(time.monotonic()-inicio_modelo,1),'resultado':'ok' if content else 'sin contenido'})
               if content: break
           except Exception as e:
               ultimo_error = e
+              intentos.append({'modelo':mod,'segundos':round(time.monotonic()-inicio_modelo,1),'resultado':'error','error':str(e)[:200]})
               if progress: progress.stage(f'El modelo {mod} falló. Probando el siguiente...')
               continue
       if not content:
-          raise ValueError(f"Se intentó con varios modelos de Gemini, pero todos fallaron. Último error: {ultimo_error}")
+          raise ValueError(f"Se intentó con los modelos {', '.join(MODELOS_GENERACION)}, pero todos fallaron. Último error: {ultimo_error}")
   if progress:progress.stage('Validando el contenido académico')
   opening=2 if course['duracion']>=40 else 1
   motor.validator(content,{'apertura':opening,'cierre':opening},course['duracion'])
@@ -599,7 +619,7 @@ def generate(g,participants,mode='cache',academic=None,progress=None,job_id=None
   if progress:progress.stage('Preparando y verificando el Word')
   aid=job_id or str(uuid.uuid4());folder=OUT/g['id']/aid;folder.mkdir(parents=True)
   # Record exact input resources for reproducibility, without credentials.
-  metadata=dict(curso={k:v for k,v in course.items() if k!='docente'},autoridades={k:setting(k,d) for k,d in [('valida','Lila Inurreta Fernández'),('visto','Lila Inurreta Fernández'),('autoriza','Sergio López Hernández')]},calendario=report,recursos={p.name:sha(p.read_bytes()) for p in RES.iterdir() if p.is_file() and p.suffix in ['.json','.docx','.xlsx']})
+  metadata=dict(curso={k:v for k,v in course.items() if k!='docente'},autoridades={k:setting(k,d) for k,d in [('valida','Lila Inurreta Fernández'),('visto','Lila Inurreta Fernández'),('autoriza','Sergio López Hernández')]},calendario=report,recursos={p.name:sha(p.read_bytes()) for p in RES.iterdir() if p.is_file() and p.suffix in ['.json','.docx','.xlsx']},intentos_generacion=intentos)
   content_path=folder/'contenido.json';content_path.write_text(json.dumps(content,ensure_ascii=False,indent=2))
   out=folder/'PEA_PARA_REVISION.docx';motor.crear_docx(course,content,RES,out,False)
   result=Document(out)

@@ -639,6 +639,12 @@ def construir_prompt_gemini(curso,base):
     return prompt
 
 
+# Fase 1 (N1): límite por llamada a Gemini, en milisegundos. Una llamada
+# que tarda más se corta; la cadena de modelos de centro.py prueba el
+# siguiente modelo. 240 s por llamada, con un presupuesto total de 480 s
+# en la cadena, deja el total por debajo de los 600 s de trabajos.py.
+TIMEOUT_LLAMADA_GEMINI_MS=240000
+
 def contenido_ia(curso,base,modo):
     cachedir=base/'cache_ia';cachedir.mkdir(exist_ok=True)
     sello='|'.join(str(curso.get(k,'')) for k in ('hoja','fila','nombre','tipo','duracion','inicio','fin'))
@@ -677,8 +683,14 @@ def contenido_ia(curso,base,modo):
     api=os.getenv('GEMINI_API_KEY','').strip()
     if not api:raise RuntimeError('Falta GEMINI_API_KEY; configura la clave en el panel o variable de entorno de Cloud Shell.')
     from google import genai
+    from google.genai import types
     prompt=construir_prompt_gemini(curso,base)
-    cliente=genai.Client(api_key=api)
+    # Fase 1 (N1): límite por llamada para que una sola llamada lenta no
+    # consuma todo el presupuesto de 600 s de trabajos.py. Si esta versión
+    # del SDK no admite http_options, se sigue sin él (la cadena de modelos
+    # y el presupuesto de centro.py protegen el total de todos modos).
+    try:cliente=genai.Client(api_key=api,http_options=types.HttpOptions(timeout=TIMEOUT_LLAMADA_GEMINI_MS))
+    except TypeError:cliente=genai.Client(api_key=api)
     modelo=os.getenv('GEMINI_MODELO','gemini-flash-latest').strip()
     configuracion={'response_mime_type':'application/json', 'temperature':0.25}
     try:max_intentos=min(8,max(1,int(os.getenv('GEMINI_MAX_INTENTOS','6'))))
