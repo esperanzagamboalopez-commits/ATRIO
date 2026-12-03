@@ -556,20 +556,62 @@ def construir_prompt_gemini(curso,base):
     cierre=ap
     perfil=curso.get('docente') or {}
     especialidad=str(curso.get('especialidad_programada') or perfil.get('especialidad') or 'especialidad no especificada')
-    ejemplo=json.loads((base/DEMO).read_text(encoding='utf-8'))
-    def esquema_vacio(v):
-        if isinstance(v,dict):return {k:esquema_vacio(x) for k,x in v.items()}
-        if isinstance(v,list):return [esquema_vacio(v[0])] if v else []
-        if isinstance(v,(int,float)):return 2
-        return 'TEXTO A GENERAR SEGÚN EL CURSO'
-    esquema={k:esquema_vacio(v) for k,v in ejemplo.items()}
-    # Claves existentes del motor y de las CINCO celdas de recursos del Word.
-    esquema['recursos']={'equipo':'Requerimientos con cantidades y especificaciones',
-                         'herramientas':'Herramientas o software específico con cantidades',
-                         'materiales':'Consumibles y materiales por grupo o participante',
-                         'apoyo':'Material de apoyo: ... Mobiliario: ...',
-                         'conectividad':'Conexión necesaria y finalidad técnica'}
-    esquema['referencias']={'bibliografica':['Cita académica completa pertinente'], 'hemerografica':[], 'cibergrafica':['Autor. (año). Título. URL institucional verificable']}
+    # Esquema fijo: Gemini no depende del archivo de demostraci?n.
+    esquema={
+        "justificacion":"Justificaci?n acad?mica espec?fica del curso",
+        "objetivo_general":"Objetivo general iniciado con verbo en infinitivo",
+        "competencia":"Competencia integradora del curso",
+        "resultados_aprendizaje":["Resultado observable 1","Resultado observable 2","Resultado observable 3"],
+        "saberes_teoricos":"Saberes te?ricos espec?ficos",
+        "saberes_procedimentales":"Saberes procedimentales espec?ficos",
+        "saberes_axiologicos":"Saberes axiol?gicos espec?ficos",
+        "apertura_docente":"Actividades de apertura del docente",
+        "apertura_estudiante":"Actividades de apertura del estudiante",
+        "unidades":[{
+            "titulo":"UNIDAD 1. T?TULO",
+            "temas":["1.1 Tema espec?fico","1.2 Segundo tema espec?fico"],
+            "estrategia":"Estrategia did?ctica de la unidad",
+            "actividades":{
+                "teorizacion_docente":"Teorizaci?n a cargo del docente",
+                "teorizacion_estudiante":"Teorizaci?n a cargo del estudiante",
+                "ejercitacion_docente":"Ejercitaci?n guiada por el docente",
+                "ejercitacion_estudiante":"Ejercitaci?n realizada por el estudiante",
+                "reflexion_docente":"Reflexi?n coordinada por el docente",
+                "reflexion_estudiante":"Reflexi?n realizada por el estudiante"
+            },
+            "evaluacion":{
+                "momento":"Formativa",
+                "tipo":"Heteroevaluaci?n",
+                "instrumento":"Instrumento de evaluaci?n",
+                "evidencia":"Evidencia verificable",
+                "criterios":["Criterio observable 1","Criterio observable 2","Criterio observable 3"]
+            },
+            "mediacion_horas":2,
+            "practica_horas":8
+        }],
+        "cierre_docente":"Actividades de cierre del docente",
+        "cierre_estudiante":"Actividades de cierre del estudiante",
+        "criterios_evaluacion":["Criterio del producto final"],
+        "actividades_extracurriculares":"Propuestas transversales y vinculadas al curso",
+        "habilidades_docente":{
+            "conocimientos":"Conocimientos docentes pertinentes",
+            "habilidades":"Habilidades docentes pertinentes",
+            "actitudes":"Actitudes docentes pertinentes"
+        },
+        "recursos":{
+            "equipo":"Requerimientos con cantidades y especificaciones",
+            "herramientas":"Herramientas o software espec?fico con cantidades",
+            "materiales":"Consumibles y materiales por grupo o participante",
+            "apoyo":"Material de apoyo y mobiliario requeridos",
+            "conectividad":"Conexi?n necesaria y finalidad t?cnica"
+        },
+        "referencias":{
+            "bibliografica":["Cita bibliogr?fica real y pertinente"],
+            "hemerografica":[],
+            "cibergrafica":["Fuente web real y verificable"]
+        }
+    }
+
     prompt=(f'Eres especialista curricular DGCFT. Elabora contenido académico integral de PEA para {curso["nombre"]}, '
         f'{curso["tipo"]}, {curso["duracion"]:g} horas presenciales, especialidad {especialidad}. '
         f'La apertura cuenta {ap} horas y el cierre {cierre} horas. '

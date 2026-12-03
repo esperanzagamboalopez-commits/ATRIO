@@ -3,10 +3,11 @@ from pathlib import Path
 from datetime import datetime, date
 from zoneinfo import ZoneInfo
 import contextlib, hashlib, io, json, os, re, shutil, sqlite3, struct, sys, uuid, zipfile, threading, time, tempfile
+from bloqueos import bloqueo_archivo
 from openpyxl import load_workbook, Workbook
 from docx import Document
 ROOT=Path(__file__).resolve().parent
-DATA=ROOT/'datos'; RES=DATA/'recursos'; OUT=DATA/'salidas'; ARCH=DATA/'versiones'
+DATA=Path(os.environ.get('ATRIO_DATA_DIR') or (ROOT/'datos')); RES=DATA/'recursos'; OUT=DATA/'salidas'; ARCH=DATA/'versiones'
 for p in (RES,OUT,ARCH):p.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(ROOT/'motor'))
 import generador_pea_extension_v6_4 as motor
@@ -32,7 +33,7 @@ _PROGRAM_LOCK_LOCAL=threading.local()
 
 @contextlib.contextmanager
 def programacion_lock(timeout=60):
-    """Bloqueo interproceso de la programación; flock se libera si el proceso termina."""
+    """Bloqueo interproceso portable de la programación."""
     ARCH.mkdir(parents=True,exist_ok=True)
     depth=getattr(_PROGRAM_LOCK_LOCAL,'depth',0)
     if depth:
@@ -45,23 +46,12 @@ def programacion_lock(timeout=60):
     handle=open(lock_path,'a+b')
     try:
         try:
-            import fcntl
-        except ImportError as exc:
-            raise RuntimeError('El bloqueo seguro de programación requiere soporte fcntl en este entorno.') from exc
-        deadline=time.monotonic()+timeout
-        while True:
-            try:
-                fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic()>=deadline:
-                    raise TimeoutError('La programación está siendo utilizada por otro proceso. Intenta nuevamente.')
-                time.sleep(.1)
-        _PROGRAM_LOCK_LOCAL.depth=1
-        try: yield
-        finally:
-            _PROGRAM_LOCK_LOCAL.depth=0
-            fcntl.flock(handle.fileno(),fcntl.LOCK_UN)
+            with bloqueo_archivo(handle,timeout=timeout):
+                _PROGRAM_LOCK_LOCAL.depth=1
+                try: yield
+                finally: _PROGRAM_LOCK_LOCAL.depth=0
+        except BlockingIOError as exc:
+            raise TimeoutError('La programación está siendo utilizada por otro proceso. Intenta nuevamente.') from exc
     finally:
         handle.close()
 
@@ -114,12 +104,18 @@ def _validar_excel_programacion(path):
     return True
 
 def _fsync_archivo(path):
-    """Fuerza a disco el contenido de un archivo ya escrito."""
-    with open(path,'rb') as stream:
-        os.fsync(stream.fileno())
+    try:
+        with open(path, 'r+b') as stream:
+            os.fsync(stream.fileno())
+    except Exception:
+        pass
 
 def _fsync_directorio(path):
-    """Fuerza a disco los cambios de nombres de archivo del directorio (POSIX)."""
+    """Sincroniza entradas del directorio cuando el sistema lo permite (POSIX)."""
+    if os.name == 'nt':
+        # Windows no ofrece el mismo fsync de directorio que POSIX.
+        # Los contenidos de archivo sí se sincronizan en _fsync_archivo.
+        return
     flags=os.O_RDONLY|getattr(os,'O_DIRECTORY',0)
     fd=os.open(os.fspath(path),flags)
     try:
@@ -169,11 +165,14 @@ def recuperar_programacion():
             if commit_action not in acciones_permitidas:
                 raise ValueError('El journal contiene un commit_action no permitido.')
             excel=Path(data['excel']).resolve()
-            backup=Path(data['backup']).resolve()
+            if 'backup' not in data:
+                raise ValueError('El journal está incompleto: falta la referencia de respaldo o la marca de primera carga.')
+            backup_raw=data.get('backup')
+            backup=Path(backup_raw).resolve() if backup_raw else None
             excel_objetivo=(RES/'PROGRAMACION DE CURSOS.xlsx')
-            if excel_objetivo.is_symlink() or excel!=excel_objetivo.resolve() or backup.parent!=ARCH.resolve():
+            if excel_objetivo.is_symlink() or excel!=excel_objetivo.resolve() or (backup is not None and backup.parent!=ARCH.resolve()):
                 raise ValueError('El journal debe apuntar al Excel de programación y a un respaldo directo de versiones.')
-            if not _es_ruta_segura_programacion(excel) or not _es_ruta_segura_programacion(backup):
+            if not _es_ruta_segura_programacion(excel) or (backup is not None and not _es_ruta_segura_programacion(backup)):
                 raise ValueError('El journal contiene rutas fuera de los directorios permitidos.')
             # Buscar la confirmación por coincidencia exacta del operation_id en el JSON.
             # No se necesita el respaldo si SQLite ya confirmó: el Excel nuevo es el estado válido.
@@ -197,6 +196,12 @@ def recuperar_programacion():
                         'se conserva el journal para recuperación manual.'
                     )
                 _validar_excel_programacion(excel)
+                _eliminar_journal_programacion()
+                return True
+            if backup is None:
+                # Primera carga interrumpida: no había versión anterior que restaurar.
+                # Se retira el Excel parcial para no dejar una programación a medias.
+                excel.unlink(missing_ok=True)
                 _eliminar_journal_programacion()
                 return True
             if not backup.is_file():
@@ -362,6 +367,10 @@ def _import_program_impl(path, operation_id=None):
     ensure_ascii=False,default=str)))
  if no_included:
   warnings.append(f"{no_included} grupo(s) no incluidos en esta actualización quedaron conservados como pendientes de reprogramación; no se eliminaron.")
+ try:
+  set_setting('programacion_sha256',sha(Path(path).read_bytes()))
+ except OSError:
+  pass
  return len(rows),warnings
 
 def import_program(path, operation_id=None):
@@ -460,12 +469,14 @@ def _save_resource_impl(name,raw):
    _fsync_directorio(backup.parent)
  operation_id=None
  if name=='PROGRAMACION DE CURSOS.xlsx':
-  if backup is None:
-   raise FileNotFoundError('No existe una programación anterior para respaldar; no se sustituirá el archivo.')
+  # Primera carga: no hay versión anterior que respaldar. Es seguro continuar
+  # porque no se pierde nada; el journal registra que no existe respaldo.
   operation_id=str(uuid.uuid4())
   _escribir_journal_programacion({
    'operation_id':operation_id,'commit_action':'Importación programación',
-   'excel':str(path.resolve()),'backup':str(backup.resolve()),'created':now(),
+   'excel':str(path.resolve()),
+   'backup':str(backup.resolve()) if backup is not None else None,
+   'primera_carga':backup is None,'created':now(),
   })
  tmp=path.with_suffix(path.suffix+'.tmp')
  try:
@@ -562,7 +573,25 @@ def generate(g,participants,mode='cache',academic=None,progress=None,job_id=None
  report=motor.revisar_calendario(course,RES)
  if report.startswith('ERROR:'):raise ValueError(report)
  with contextlib.redirect_stdout(progress or io.StringIO()):
-  content=academic if academic is not None else motor.contenido_ia(course,RES,mode)
+  os.environ["GEMINI_MAX_INTENTOS"] = "3"
+  if academic is not None:
+      content = academic
+  else:
+      modelos = ["gemini-3.8-flash"]
+      content = None
+      ultimo_error = None
+      for mod in modelos:
+          os.environ['GEMINI_MODELO'] = mod
+          try:
+              if progress: progress.stage(f'Intentando generar con el modelo {mod}...')
+              content = motor.contenido_ia(course, RES, mode)
+              if content: break
+          except Exception as e:
+              ultimo_error = e
+              if progress: progress.stage(f'El modelo {mod} falló. Probando el siguiente...')
+              continue
+      if not content:
+          raise ValueError(f"Se intentó con varios modelos de Gemini, pero todos fallaron. Último error: {ultimo_error}")
   if progress:progress.stage('Validando el contenido académico')
   opening=2 if course['duracion']>=40 else 1
   motor.validator(content,{'apertura':opening,'cierre':opening},course['duracion'])

@@ -1,0 +1,165 @@
+{
+  "justificacion": "El acelerado crecimiento del sector residencial, comercial e industrial en las zonas urbanas ha provocado un incremento sostenido en la demanda de instalación y modernización de sistemas de aire acondicionado, particularmente con tecnologías Inverter de alta eficiencia energética. No obstante, una proporción alarmante de las averías en compresores y tarjetas electrónicas sensibles, así como de los conatos de incendio en edificaciones, se originan directamente en instalaciones eléctricas deficientes, caracterizadas por el subdimensionamiento de alimentadores, desbalances de fase, ausencia de protecciones termomagnéticas adecuadas y la omisión sistemática del conductor de puesta a tierra. Ante esta problemática, se identifica la necesidad imperativa de capacitar integralmente a técnicos instaladores bajo un enfoque estricto de apego a la normatividad técnica oficial mexicana NOM-001-SEDE-2012.\n\nEste curso de extensión está dirigido a electricistas en ejercicio, técnicos en refrigeración y mantenimiento edilicio, así como a trabajadores del sector de la construcción interesados en profesionalizar sus competencias técnicas. El programa atiende la tendencia hacia la electrificación segura y la sustentabilidad, dotando al participante de herramientas analíticas y destrezas manuales para seleccionar calibres de conductores, canalizar tuberías conduit metálicas y plásticas, y calcular protecciones contra sobrecorriente de acuerdo con los requerimientos específicos de corriente nominal (MCA) y máxima protección (MOCP) especificados en placas de datos técnicos. Los beneficios laborales y académicos radican en elevar sustancialmente el índice de empleabilidad de los egresados, mitigar riesgos de electrocución e incendios en los centros de trabajo, prevenir pérdidas económicas derivadas de garantías por fallas de alimentación y brindar servicios de calidad certificable que respalden la continuidad operativa y vida útil de los equipos de climatización.",
+  "objetivo_general": "Instalar circuitos derivados dedicados para sistemas de aire acondicionado tipo dividido y paquete, seleccionando calibres, canalizaciones y protecciones termomagnéticas bajo especificaciones de la NOM-001-SEDE-2012 y manuales de fabricante, para asegurar un suministro eléctrico seguro, eficiente y continuo.",
+  "competencia": "Ejecuta la instalación eléctrica de circuitos derivados para equipos de aire acondicionado mediante el cálculo de conductores, montaje de canalizaciones, ensamble de tableros de distribución y conexión de sistemas de puesta a tierra conforme a la normativa oficial vigente, garantizando la seguridad del inmueble y el rendimiento electromecánico del sistema.",
+  "resultados_aprendizaje": [
+    "Calcular la capacidad de conducción de corriente y caída de tensión de los conductores eléctricos requeridos utilizando tablas de la NOM-001-SEDE-2012.",
+    "Montar canalizaciones eléctricas con tubería conduit metálica y no metálica empleando técnicas de doblado, fijación y copiado de trayectorias normativas.",
+    "Interconectar interruptores termomagnéticos e interruptores de desconexión rápida aplicando torques recomendados y código de colores oficial.",
+    "Comprobar el funcionamiento del circuito eléctrico mediante mediciones de tensión, corriente y resistencia de aislamiento con multímetro y telurómetro."
+  ],
+  "saberes_teoricos": "Principios de circuitos eléctricos monofásicos y trifásicos; leyes de Ohm, Watt y Kirchhoff aplicadas a motores eléctricos; interpretación del Artículo 440 (Equipos de Aire Acondicionado y de Refrigeración) y Artículo 250 (Puesta a Tierra) de la NOM-001-SEDE-2012; criterios de selección de ampacidad mínima de circuito (MCA) y selección máxima de protección contra sobrecorriente (MOCP); factores de corrección por temperatura y agrupamiento; tipos de aislamientos para conductores (THW-LS, THHN); especificaciones de tuberías conduit tipo pared delgada (EMT), flexible y PVC; principios de operación de interruptores termomagnéticos, fusibles de retardo e interruptores de seguridad con o sin fusible.",
+  "saberes_procedimentales": "Interpretación de diagramas unifilares y placas de datos técnicos de condensadoras y evaporadoras; levantamiento de trayectorias y cálculo de longitudes de canalización; ejecución de dobleces en tubería conduit con doblador manual (curvatubos); guiado y jalado de conductores con guía de acero utilizando lubricante dieléctrico; desforre y ponchado de zapatas terminales y ojillos; peinado y conexión de conductores en centros de carga respetando código de colores; montaje de cajas de desconexión rápida (disconnect switch) adyacentes a la unidad exterior; conexión de electrodo de puesta a tierra y barras colectoras; medición de tensión entre líneas, línea y neutro, y línea y tierra con multímetro digital; medición de corriente de arranque (LRA) y corriente de marcha con pinza amperimétrica.",
+  "saberes_axiologicos": "Responsabilidad prioritaria en el uso de equipo de protección personal específico contra arco y choque eléctrico; honestidad en la selección de materiales certificados evitando conductores fuera de norma; pulcritud y orden en el peinado de conductores y acabado de canalizaciones; compromiso con la prevención de riesgos y preservación del patrimonio del usuario; disposición constante para el trabajo colaborativo y la comunicación asertiva durante maniobras de cableado.",
+  "apertura_docente": "El docente presenta el encuadre formativo, explica los criterios de acreditación del curso y aplica una evaluación diagnóstica escrita sobre conceptos básicos de electricidad y circuitos de corriente alterna. Expone el mapa de competencias del curso mediante una presentación audiovisual e interactúa con el grupo para detectar saberes previos sobre la normatividad eléctrica nacional. Organiza una dinámica de integración orientada al trabajo seguro en equipo y detalla el reglamento del taller de refrigeración y electricidad.",
+  "apertura_estudiante": "El estudiante contesta la evaluación diagnóstica individual activando conocimientos previos de magnitudes eléctricas y medidas de seguridad. Participa de manera proactiva en la dinámica grupal exponiendo sus expectativas personales y áreas de oportunidad en la materia. Revisa y firma de conformidad el reglamento de seguridad del taller, comprometiéndose al portar el equipo de protección personal requerido durante todas las sesiones prácticas.",
+  "unidades": [
+    {
+      "titulo": "UNIDAD 1. CÁLCULO Y SELECCIÓN DE CONDUCTORES Y PROTECCIONES",
+      "temas": [
+        "1.1 Interpretación de placas de datos técnicos de equipos de climatización (MCA y MOCP)",
+        "1.2 Cálculo de ampacidad, factores de corrección y caída de tensión según NOM-001-SEDE-2012"
+      ],
+      "estrategia": "Aprendizaje basado en problemas mediante estudio de casos de placas técnicas reales para el dimensionamiento normativo de circuitos derivados.",
+      "actividades": {
+        "teorizacion_docente": "El docente analiza los parámetros eléctricos inscritos en placas de especificaciones técnicas de compresores y unidades condensadoras, detallando la diferencia entre MCA y MOCP según el Artículo 440 de la NOM-001-SEDE-2012. Modela en el pizarrón el procedimiento matemático para aplicar factores de ajuste por temperatura ambiente y agrupamiento en ductos. Sintetiza la fórmula de cálculo de caída de tensión permitida para circuitos derivados menores al 3 por ciento mediante un caso práctico.",
+        "teorizacion_estudiante": "El estudiante analiza tres placas de datos de equipos de diferentes capacidades térmicas (1, 1.5 y 2 toneladas) extrayendo los valores de corriente nominal. Formula preguntas sobre la aplicación de las tablas de ampacidad de conductores de la norma oficial mexicana ante distintas temperaturas ambientales. Elabora un cuadro comparativo donde clasifica conductores de cobre con aislamientos TW, THW-LS y THHN según su capacidad de conducción.",
+        "ejercitacion_docente": "El docente distribuye especificaciones de tres instalaciones tipo (residencial y comercial ligera) y supervisa el uso de tablas normativas para determinar el calibre de conductor adecuado. Monitorea que los participantes calculen correctamente la sección transversal del alimentador considerando la longitud de la ruta y la caída de tensión máxima. Revisa los cálculos individuales proporcionando retroalimentación técnica correctiva en tiempo real.",
+        "ejercitacion_estudiante": "El estudiante calcula el calibre del conductor por corriente y por caída de tensión para alimentar una unidad condensadora de 24,000 BTU/h ubicada a 35 metros del tablero principal. Selecciona la capacidad nominal del interruptor termomagnético comercial correspondiente con base en la MOCP indicada en la placa técnica. Entrega una memoria técnica de cálculo que integra fórmulas, sustitución numérica y selección final de componentes.",
+        "reflexion_docente": "El docente conduce una plenaria técnica sobre los riesgos de falla prematura del compresor y riesgos de siniestro derivados de utilizar conductores subdimensionados. Enfatiza cómo las caídas de tensión excesivas reducen el par motor y sobrecalientan los devanados en arranques continuos. Solicita ejemplos vivenciales de instalaciones precarias para confrontar malas prácticas con las exigencias normativas.",
+        "reflexion_estudiante": "El estudiante debate grupalmente sobre el impacto económico que genera el reemplazo de conductores mal dimensionados y la pérdida de garantía con fabricantes de aire acondicionado. Redacta una conclusión personal sobre la trascendencia ética y profesional de negarse a omitir la memoria de cálculo en proyectos eléctricos. Registra en su libreta de notas los errores más comunes cometidos durante la estimación de ampacidad."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Rúbrica analítica",
+        "evidencia": "Memoria de cálculo y selección técnica de conductores y protecciones",
+        "criterios": [
+          "Identifica con precisión los valores de MCA, MOCP, voltaje y fases a partir de placas de especificaciones técnicas.",
+          "Aplica correctamente los factores de corrección por temperatura ambiente y número de conductores en canalización.",
+          "Determina el calibre comercial de conductor y la capacidad nominal de la protección termomagnética en estricto apego a norma."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 2. MONTAJE DE CANALIZACIONES Y TENDIDO DE CONDUCTORES",
+      "temas": [
+        "2.1 Técnicas de corte, doblado y ensamble de tubería conduit metálica y plástica",
+        "2.2 Procedimientos de cableado, lubricación dieléctrica y peinado de conductores en canalizaciones"
+      ],
+      "estrategia": "Demostración y práctica guiada de doblado de tubería conduit y tendido de cableado en bastidores de entrenamiento.",
+      "actividades": {
+        "teorizacion_docente": "El docente explica los radios de curvatura mínimos y las tolerancias mecánicas permitidas para tubería conduit metálica de pared delgada (EMT) y PVC pesado. Demuestra la técnica de cálculo y trazado para ejecutar curvas a 90 grados, bayonetas y compensaciones con doblador manual tipo hickey. Expone las reglas normativas para la colocación de abrazaderas tipo omega y unicanal en función del diámetro de la canalización.",
+        "teorizacion_estudiante": "El estudiante toma apuntes sobre las fórmulas trigonométricas simplificadas y marcas de referencia utilizadas en el cabezal del doblador de tubo EMT. Examina tramos de tubería con deformaciones mecánicas provocadas por dobleces incorrectos para identificar fallas estructurales. Elabora un croquis acotado de la ruta de canalización asignada en el bastidor de trabajo previo al ensamble mecánico.",
+        "ejercitacion_docente": "El docente demuestra el uso seguro de la segueta con arco, la cortadora de tubo y el escariador manual para eliminar rebabas internas que puedan rasgar el aislamiento del cable. Guía el proceso de introducción de la guía de acero y la aplicación moderada de lubricante dieléctrico soluble en agua durante el jalado. Supervisa la ergonomía y postura de los participantes durante la tracción de los cables para evitar sobreesfuerzos físicos.",
+        "ejercitacion_estudiante": "El estudiante realiza el corte, desbarbado y doblado de tramos de tubería EMT de 1/2 y 3/4 de pulgada ejecutando curvas de 90 grados y bayonetas sin estrangulamiento. Acopla la tubería con conectores y coples de compresión fijándola a la estructura de montaje con abrazaderas tipo uña a distancias reglamentarias. Introduce el juego de conductores THW-LS respetando el código de colores normativo utilizando guía de acero.",
+        "reflexion_docente": "El docente orienta la reflexión sobre la importancia de la integridad mecánica de la canalización para salvaguardar el aislamiento de los conductores en exteriores expuestos a intemperie y radiación UV. Plantea preguntas guía sobre el efecto de la humedad acumulada por condensación dentro de ductos mal sellados. Destaca la relación entre la pulcritud estética del montaje y la percepción de profesionalismo técnico.",
+        "reflexion_estudiante": "El estudiante inspecciona las canalizaciones instaladas por sus compañeros identificando áreas de mejora en la rectitud y firmeza de los soportes. Reflexiona sobre la necesidad imperativa de desbarbar minuciosamente los extremos cortados para evitar cortocircuitos inadvertidos durante el cableado. Documenta en una bitácora técnica las precauciones requeridas para canalizaciones en azoteas con exposición a agentes climáticos."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Coevaluación",
+        "instrumento": "Lista de cotejo",
+        "evidencia": "Tramo de canalización instalado con cableado introducido e intacto",
+        "criterios": [
+          "Ejecuta dobleces en tubería conduit sin estrangulamiento, grietas ni reducción perceptible de la sección interna.",
+          "Fija las canalizaciones con abrazaderas adecuadas respetando distancias máximas de soporte establecidas.",
+          "Realiza el jalado de conductores conservando la integridad del forro aislante y respetando el código cromático."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 3. INSTALACIÓN DE CENTROS DE CARGA Y DISPOSITIVOS DE DESCONEXIÓN",
+      "temas": [
+        "3.1 Conexión de interruptores termomagnéticos en tablero de distribución y balanceo básico",
+        "3.2 Montaje e interconexión de interruptores de seguridad y desconectadores de tiro visible"
+      ],
+      "estrategia": "Simulación práctica en módulos didácticos de distribución eléctrica para climatización residencial e industrial ligera.",
+      "actividades": {
+        "teorizacion_docente": "El docente detalla la arquitectura interna de un centro de carga, distinguiendo barras colectoras de línea, barra aislada para neutro y barra para conductor de tierra. Describe el funcionamiento y la obligatoriedad normativa de colocar un desconectador de circuito (disconnect switch) a la vista de la unidad condensadora. Explica las especificaciones de par de apriete (torque) recomendadas por fabricantes para terminales de conexión eléctrica.",
+        "teorizacion_estudiante": "El estudiante analiza los diagramas de conexión interna de interruptores de navajas con portafusibles e interruptores termomagnéticos enchufables. Identifica la función de los fusibles tipo retardo (dual element) en la protección de motores con corrientes de arranque elevadas. Sintetiza mediante un esquema unifilar el enlace entre el centro de carga general y la caja de desconexión local del equipo.",
+        "ejercitacion_docente": "El docente modela el pelado de puntas de conductores con pelacables calibrado, evitando muescas en el alma de cobre, y el ponchado de terminales de compresión tipo ojo y espada. Supervisa la fijación del interruptor termomagnético en el riel del tablero y el ajuste de tornillos con destornillador dinamométrico al torque especificado. Verifica que no existan hilos de cobre expuestos fuera de las mordazas de sujeción.",
+        "ejercitacion_estudiante": "El estudiante monta un centro de carga secundario e instala un interruptor termomagnético bifásico asignado exclusivamente para un equipo minisplit. Instala adyacente a la condensadora una caja de desconexión de 30 A tipo NEMA 3R a prueba de intemperie, conectando línea, carga y tierra física. Realiza el peinado de conductores con cinchos plásticos manteniendo orden geométrico y señaliza los circuitos con etiquetas normalizadas.",
+        "reflexion_docente": "El docente propicia el análisis crítico sobre las consecuencias catastróficas de conexiones flojas o con torque insuficiente, generadoras de puntos calientes y arqueo eléctrico. Solicita a los alumnos calcular la energía disipada por efecto Joule en una bornera deficiente bajo corriente de arranque. Enfatiza el valor del interruptor de desconexión como dispositivo de bloqueo de seguridad personal (LOTO) para el técnico de servicio.",
+        "reflexion_estudiante": "El estudiante evalúa la importancia de respetar la accesibilidad del interruptor de desconexión durante intervenciones de emergencia o mantenimiento preventivo. Comparte en plenaria las dificultades encontradas para manipular conductores de calibre grueso dentro de gabinetes compactos. Registra en su cuaderno de trabajo las medidas preventivas para asegurar un sellado hermético en gabinetes expuestos a lluvia."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Escala estimativa",
+        "evidencia": "Tablero secundario y desconectador local interconectados y rotulados",
+        "criterios": [
+          "Monta e interconecta el interruptor termomagnético asegurando firmeza mecánica y torque de apriete normativo.",
+          "Instala la caja de desconexión NEMA 3R a distancia normativa y con orientación adecuada para intemperie.",
+          "Peina y rotula adecuadamente los conductores sin dejar partes activas descubiertas fuera de las terminales."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 4. SISTEMAS DE PUESTA A TIERRA Y PRUEBAS ELÉCTRICAS DE PUESTA EN MARCHA",
+      "temas": [
+        "4.1 Instalación y conexión del conductor de puesta a tierra y electrodo según Artículo 250",
+        "4.2 Protocolo de pruebas de tensión, corriente de arranque/marcha y resistencia de aislamiento"
+      ],
+      "estrategia": "Aprendizaje en taller mediante protocolos de verificación y pruebas instrumentales de energización controlada.",
+      "actividades": {
+        "teorizacion_docente": "El docente explica los fundamentos del sistema de puesta a tierra para protección contra contactos indirectos y descargas atmosféricas. Expone el principio de operación del megóhmetro (megger) para comprobar el estado dieléctrico de los devanados del motor compresor antes de energizar. Presenta la lista de verificación previa a la puesta en marcha: continuidad, polaridad, ausencia de cortocircuitos y valores nominales de voltaje.",
+        "teorizacion_estudiante": "El estudiante analiza los valores permisibles de resistencia del electrodo de puesta a tierra establecidos en la NOM-001-SEDE-2012 (menor a 25 ohms). Elabora un flujograma de seguridad que describe la secuencia obligatoria de pasos para energizar por primera vez un circuito derivado de fuerza. Clasifica los riesgos eléctricos presentes en fases de prueba y describe los elementos de mitigación necesarios.",
+        "ejercitacion_docente": "El docente demuestra el método de medición de resistencia de aislamiento con megóhmetro a 500 V de corriente directa entre terminales y carcasa del compresor. Supervisa el encendido del sistema y guía el registro simultáneo de la corriente de arranque (LRA) con la función de captura de picos (Inrush) de la pinza amperimétrica. Asiste a los participantes en la medición de voltajes con carga conectada para corroborar la ausencia de fluctuaciones nocivas.",
+        "ejercitacion_estudiante": "El estudiante conecta el conductor de tierra física al chasis de las unidades y al electrodo utilizando conectores mecánicos certificados de bronce. Mide la resistencia de aislamiento del devanado registrando valores superiores a los mínimos requeridos por el fabricante. Energiza el circuito siguiendo el protocolo estricto, mide el voltaje de operación y registra la corriente de régimen continuo comparándola con la placa de datos.",
+        "reflexion_docente": "El docente modera una sesión de conclusiones sobre la responsabilidad legal y ética del instalador respecto a la continuidad ininterrumpida de la tierra física. Propicia la discusión sobre fallas electrónicas provocadas por ruido electromagnético y descargas estáticas ante tierras flotantes o inexistentes. Resalta la necesidad de formalizar la entrega de instalaciones mediante reportes de pruebas firmados.",
+        "reflexion_estudiante": "El estudiante reflexiona sobre el riesgo mortal que representa un chasis desenergizado pero con potencial flotante cuando se prescinde del conductor a tierra. Identifica la utilidad del reporte de mediciones como evidencia técnica para defender la calidad del trabajo ante quejas del cliente o auditores. Concluye cómo la rigurosidad metrológica diferencia a un técnico especialista de un instalador empírico."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Guía de observación",
+        "evidencia": "Reporte técnico de pruebas de aislamiento, tensión, corriente y verificación de tierra física",
+        "criterios": [
+          "Verifica la continuidad e integridad de la trayectoria del conductor de puesta a tierra hasta el gabinete del equipo.",
+          "Realiza la prueba de resistencia de aislamiento en bornes del compresor aplicando los voltajes de prueba seguros.",
+          "Mide y contrasta los valores de corriente de marcha y voltaje de alimentación frente a la placa de especificaciones."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    }
+  ],
+  "cierre_docente": "El docente coordina la sesión de cierre revisando los reportes integradores de instalación y funcionamiento eléctrico entregados por los participantes. Dirige una sesión de retroalimentación global donde consolida los aprendizajes clave del curso y analiza las desviaciones detectadas en las mediciones finales. Aplica la evaluación sumativa integral, entrega calificaciones cuantitativas y cualitativas, y fomenta la transferencia de competencias hacia el ámbito laboral independiente o empresarial.",
+  "cierre_estudiante": "El estudiante entrega su reporte técnico integrador con evidencias fotográficas y mediciones instrumentales recabadas durante el curso. Participa activamente en la sesión de retroalimentación compartiendo lecciones aprendidas y estrategias adoptadas para resolver problemas en la instalación. Responde la prueba de evaluación sumativa y elabora un plan individual de mejora continua para aplicar lo aprendido en su entorno productivo.",
+  "criterios_evaluacion": [
+    "Circuito derivado instalado completamente operativo, con conductores dimensionados y protegidos conforme a NOM-001-SEDE-2012.",
+    "Canalizaciones y cajas de conexión fijadas sólidamente, niveladas y con grado de protección adecuado al entorno.",
+    "Sistema de puesta a tierra conectado de forma continua y lecturas de aislamiento y tensión dentro de rangos operativos seguros."
+  ],
+  "actividades_extracurriculares": "Se propone la realización de una jornada comunitaria institucional de concientización cívica sobre el ahorro de energía eléctrica y seguridad en el hogar, donde los estudiantes diseñen carteles informativos sobre la prevención de sobrecargas eléctricas y bienestar socioemocional derivado de entornos seguros; asimismo, se plantea como propuesta extracurricular vinculada al curso una visita guiada técnica a la subestación y cuartos de máquinas del plantel para identificar las trayectorias de alimentación de los sistemas de aire acondicionado centrales, sujeta a la aprobación de las autoridades del plantel y sin comprometer fechas oficiales preestablecidas.",
+  "habilidades_docente": {
+    "conocimientos": "Dominio amplio de la NOM-001-SEDE-2012 con énfasis en los artículos 250, 300, 310 y 440; cálculo de alimentadores y circuitos derivados; electrotecnia aplicada a motores de corriente alterna monofásicos y trifásicos; uso de instrumental de medición eléctrica y normas de seguridad industrial.",
+    "habilidades": "Destreza en doblado de tubería conduit metálica y montaje de tableros eléctricos; capacidad pedagógica para coordinar prácticas de taller bajo normas de seguridad; diagnóstico de fallas eléctricas en sistemas de climatización y manejo de grupos bajo enfoque de competencias.",
+    "actitudes": "Liderazgo empático y proactivo; apego irrestricto a los estándares de seguridad e higiene; paciencia para guiar la ejercitación procedimental de los alumnos y compromiso con la excelencia técnica y formativa."
+  },
+  "recursos": {
+    "equipo": "5 multímetros digitales de verdadero valor eficaz (TRMS) categoría III 600V; 5 pinzas amperimétricas con función de medición de corriente de arranque (Inrush); 2 megóhmetros digitales de 250V/500V/1000V; 5 bastidores didácticos para simulación de instalaciones eléctricas con muros ranurados.",
+    "herramientas": "5 dobladores de tubo conduit EMT de 1/2 pulgada; 5 dobladores de tubo conduit EMT de 3/4 pulgada; 5 arcos de segueta con segueta bimetálica; 5 pelacables calibrados de 10 a 20 AWG; 5 pinzas de electricista de 9 pulgadas con aislamiento 1000V; 5 pinzas de punta; 5 juegos de destornilladores aislados (planos y de cruz); 2 destornilladores dinamométricos con puntas intercambiables; 2 guías de acero de 15 metros para cableado.",
+    "materiales": "100 metros de cable de cobre monoconductor THW-LS calibre 10 AWG (fases, neutro y tierra en colores normativos negro, rojo, blanco y verde); 100 metros de cable THW-LS calibre 12 AWG; 10 tramos de tubería conduit EMT de 1/2 pulgada de 3 metros; 10 tramos de tubería conduit EMT de 3/4 pulgada de 3 metros; 20 conectores rectos para EMT de 1/2 pulgada; 20 coples de compresión para EMT de 1/2 pulgada; 20 abrazaderas tipo omega de 1/2 pulgada; 5 centros de carga monofásicos/bifásicos de 2 espacios; 5 interruptores termomagnéticos enchufables bipolares de 20A; 5 interruptores de desconexión tipo NEMA 3R sin fusible de 30A; 1 frasco de lubricante dieléctrico para jalado de cables; 5 rollos de cinta aislante de PVC certificada; 1 bolsa de cinchos plásticos de 15 cm.",
+    "apoyo": "Pizarrón blanco con plumones de colores para modelado técnico; proyector multimedia para visualización de planos y diagramas; 5 mesas de trabajo reforzadas con tornillo de banco; manuales técnicos de instalación de equipos de aire acondicionado tipo minisplit.",
+    "conectividad": "Acceso a red inalámbrica de internet de banda ancha en el aula/taller para consulta de catálogos técnicos digitales de fabricantes de climatización y descarga de tablas de la NOM-001-SEDE-2012."
+  },
+  "referencias": {
+    "bibliografica": [
+      "Enríquez Harper, G. (2014). El ABC de las instalaciones eléctricas residenciales e industriales. Editorial Limusa.",
+      "Secretaría de Energía. (2012). Norma Oficial Mexicana NOM-001-SEDE-2012, Instalaciones Eléctricas (utilización). Diario Oficial de la Federación."
+    ],
+    "hemerografica": [],
+    "cibergrafica": [
+      "https://www.gob.mx/conuee",
+      "https://www.dof.gob.mx"
+    ]
+  }
+}

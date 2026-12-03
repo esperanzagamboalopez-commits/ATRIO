@@ -1,5 +1,6 @@
 """Trabajos PEA en procesos independientes del navegador; un generador activo."""
-import contextlib,fcntl,json,os,re,sqlite3,subprocess,sys,time,uuid
+import contextlib,json,os,re,sqlite3,subprocess,sys,time,uuid
+from bloqueos import bloqueo_archivo
 from pathlib import Path
 import centro as C
 
@@ -20,31 +21,45 @@ def change(jid,status,detail):
 
 def recover():
     with connection() as c:
-        rows=c.execute("SELECT id FROM pea_jobs WHERE status IN ('En cola','En proceso')").fetchall()
+        rows=c.execute("SELECT id,created,status FROM pea_jobs WHERE status IN ('En cola','En proceso')").fetchall()
     for row in rows:
         jid=row['id']
-        with lockpath(jid).open('a') as lock:
-            try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            except BlockingIOError:continue
-            with connection() as c:
-                ok=c.execute('SELECT path FROM artifacts WHERE id=?',(jid,)).fetchone()
-                c.execute("UPDATE pea_jobs SET status=?,detail=?,finished=? WHERE id=? AND status IN ('En cola','En proceso')",('Listo' if ok else 'Interrumpido','Word guardado' if ok else 'El proceso se detuvo. Puedes volver a solicitar el borrador.',time.time(),jid))
+        # En Windows el proceso hijo abre su propio bloqueo después de Popen.
+        # La gracia evita que el panel marque el trabajo como interrumpido
+        # durante los instantes entre la creación y el inicio del proceso.
+        if row['status']=='En cola' and time.time()-float(row['created'] or 0)<120:
+            continue
+        with lockpath(jid).open('a+b') as lock:
+            try:
+                with bloqueo_archivo(lock,timeout=0):
+                    with connection() as c:
+                        ok=c.execute('SELECT path FROM artifacts WHERE id=?',(jid,)).fetchone()
+                        c.execute("UPDATE pea_jobs SET status=?,detail=?,finished=? WHERE id=? AND status IN ('En cola','En proceso')",('Listo' if ok else 'Interrumpido','Word guardado' if ok else 'El proceso se detuvo. Puedes volver a solicitar el borrador.',time.time(),jid))
+            except BlockingIOError:
+                continue
 
 def start(group,participants,academic):
     C.validate_group_current(group)
     recover()
     jid=str(uuid.uuid4())
-    with lockpath(jid).open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        with connection() as c:
-            existing=c.execute("SELECT id FROM pea_jobs WHERE group_id=? AND status IN ('En cola','En proceso')",(group['id'],)).fetchone()
-            if existing:return existing['id']
-            payload=json.dumps([group,participants,academic],ensure_ascii=False)
-            try:c.execute('INSERT INTO pea_jobs VALUES(?,?,?,?,?,?,?,?,?)',(jid,group['id'],group['nombre'],time.time(),None,None,'En cola','Esperando turno',payload))
-            except sqlite3.IntegrityError:return
-        try:subprocess.Popen([sys.executable,__file__,'supervise',jid],cwd=C.ROOT,start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,pass_fds=(lock.fileno(),))
-        except OSError:
-            change(jid,'Error','No pudo iniciarse el proceso. Reintenta desde Preparar documento.');raise
+    with lockpath(jid).open('a+b') as lock:
+        with bloqueo_archivo(lock):
+            with connection() as c:
+                existing=c.execute("SELECT id FROM pea_jobs WHERE group_id=? AND status IN ('En cola','En proceso')",(group['id'],)).fetchone()
+                if existing:return existing['id']
+                payload=json.dumps([group,participants,academic],ensure_ascii=False)
+                try:c.execute('INSERT INTO pea_jobs VALUES(?,?,?,?,?,?,?,?,?)',(jid,group['id'],group['nombre'],time.time(),None,None,'En cola','Esperando turno',payload))
+                except sqlite3.IntegrityError:return
+            # pass_fds y start_new_session son exclusivos de POSIX.
+            opciones={}
+            if os.name=='nt':
+                opciones['creationflags']=getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0)
+            else:
+                opciones['start_new_session']=True
+            try:
+                subprocess.Popen([sys.executable,__file__,'supervise',jid],cwd=C.ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,**opciones)
+            except (OSError,ValueError):
+                change(jid,'Error','No pudo iniciarse el proceso. Reintenta desde Preparar documento.');raise
     return jid
 
 class Progress:
@@ -66,17 +81,23 @@ def work(jid):
     C.generate(g,n,'gemini',academic,Progress(jid),jid)
     change(jid,'Listo','Word guardado · pendiente de revisión')
 
+def _supervise_con_bloqueo_generador(jid):
+    with (C.DATA/'generador.lock').open('a+b') as lock:
+        with bloqueo_archivo(lock):
+            with connection() as c:c.execute('UPDATE pea_jobs SET started=?,status=?,detail=? WHERE id=?',(time.time(),'En proceso','Comprobando perfil, calendario y plantilla',jid))
+            try:
+                result=subprocess.run([sys.executable,__file__,'work',jid],timeout=LIMIT)
+                if result.returncode:raise RuntimeError('El proceso de generación se detuvo.')
+            except subprocess.TimeoutExpired:
+                with connection() as c:done=c.execute('SELECT path FROM artifacts WHERE id=?',(jid,)).fetchone()
+                change(jid,'Listo' if done else 'Tiempo agotado','Word guardado' if done else 'Se alcanzaron 10 minutos de generación. Revisa el servicio de contenido y vuelve a intentar.')
+            except Exception as exc:change(jid,'Error',str(exc))
+
 def supervise(jid):
-    with (C.DATA/'generador.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        with connection() as c:c.execute('UPDATE pea_jobs SET started=?,status=?,detail=? WHERE id=?',(time.time(),'En proceso','Comprobando perfil, calendario y plantilla',jid))
-        try:
-            result=subprocess.run([sys.executable,__file__,'work',jid],timeout=LIMIT)
-            if result.returncode:raise RuntimeError('El proceso de generación se detuvo.')
-        except subprocess.TimeoutExpired:
-            with connection() as c:done=c.execute('SELECT path FROM artifacts WHERE id=?',(jid,)).fetchone()
-            change(jid,'Listo' if done else 'Tiempo agotado','Word guardado' if done else 'Se alcanzaron 10 minutos de generación. Revisa el servicio de contenido y vuelve a intentar.')
-        except Exception as exc:change(jid,'Error',str(exc))
+    # El proceso supervisor mantiene el bloqueo del trabajo durante toda la generación.
+    with lockpath(jid).open('a+b') as job_lock:
+        with bloqueo_archivo(job_lock):
+            _supervise_con_bloqueo_generador(jid)
 
 def panel():
     import streamlit as st

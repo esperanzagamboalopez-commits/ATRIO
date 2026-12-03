@@ -1,0 +1,57 @@
+{
+  "por_curso": {
+    "INFORMÁTICA BÁSICA": {
+      "cibergrafica": [
+        "www.dgcft.sems.gob.mx",
+        "support.microsoft.com",
+        "Microsoft. (s. f.). Explorador de archivos en Windows. Soporte técnico de Microsoft. https://support.microsoft.com/es-es/windows/experience/fileexplorer/file-explorer-in-windows",
+        "Microsoft. (s. f.). Ayuda y formación de Excel. Soporte técnico de Microsoft. https://support.microsoft.com/es-es/office/analizar-y-dar-formato-en-excel-11a632c1-197e-454f-a515-374a4aa2b3dd",
+        "Microsoft. (s. f.). Entrenar a los usuarios en Office y Microsoft 365. Soporte técnico de Microsoft. https://support.microsoft.com/es-es/office/o365-itpro/train-your-users-on-office-and-microsoft-365"
+      ],
+      "bibliografica": [
+        "Manual de usuario del sistema operativo Windows (versión vigente).",
+        "Material didáctico del plantel CECATI No. 31."
+      ],
+      "hemerografica": [
+        "Revista Computer Hoy, Henneo Magazines (antes Axel Springer España), España, revista quincenal de informática y tecnología.",
+        "Revista Computación y Sistemas, Centro de Investigación en Computación, Instituto Politécnico Nacional (IPN). ISSN 1405-5546 (impreso), 2007-9737 (en línea)."
+      ]
+    },
+    "INSTALACIÓN ELÉCTRICA PARA AIRE ACONDICIONADO": {
+      "bibliografica": [
+        "NOM-001-SEDE-2012, Instalaciones Eléctricas (utilización).",
+        "Enríquez Harper, G. (1998). El ABC de las instalaciones eléctricas residenciales. Editorial Limusa, México.",
+        "Manuales de instalación de equipos de aire acondicionado tipo minisplit.",
+        "Material didáctico del plantel CECATI No. 31."
+      ],
+      "hemerografica": [
+        "Revista Mundo HVAC&R, México, publicación especializada del sector de calefacción, ventilación, aire acondicionado y refrigeración.",
+        "Revista Transición Energética, Instituto Nacional de Electricidad y Energías Limpias (INEEL), publicación digital trimestral.",
+        "Revista ElectroIndustria, Grupo EMB, Chile, publicación mensual especializada en tecnologías para la industria."
+      ],
+      "cibergrafica": [
+        "www.dgcft.sems.gob.mx",
+        "Manuales de fabricantes de equipos de aire acondicionado (disponibles en sus sitios oficiales)."
+      ]
+    },
+    "ELECTRICIDAD INDUSTRIAL CONTROL DE MOTORES TRIFÁSICOS": {
+      "bibliografica": [
+        "NOM-001-SEDE-2012, Instalaciones Eléctricas (utilización).",
+        "Enríquez Harper, G. (2018). El ABC de las instalaciones eléctricas industriales. 2ª ed., Editorial Limusa, México.",
+        "Enríquez Harper, G. El ABC del control electrónico de las máquinas eléctricas. Editorial Limusa, México.",
+        "Manuales de fabricantes de motores eléctricos y equipos de control.",
+        "Material didáctico del plantel CECATI No. 31."
+      ],
+      "hemerografica": [
+        "Revista ElectroIndustria, Grupo EMB, Chile, publicación mensual especializada en tecnologías para la industria.",
+        "Revista Transición Energética, Instituto Nacional de Electricidad y Energías Limpias (INEEL), publicación digital trimestral.",
+        "Revista InTech México Automatización, ISA México, publicación trimestral de automatización e instrumentación."
+      ],
+      "cibergrafica": [
+        "www.dgcft.sems.gob.mx",
+        "Manuales de fabricantes de motores y equipos de control (disponibles en sus sitios oficiales)."
+      ]
+    }
+  },
+  "descripcion": "Fuentes localizadas y verificadas para cursos específicos."
+}

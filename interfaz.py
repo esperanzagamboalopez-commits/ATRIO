@@ -10,7 +10,7 @@ import tema
 
 MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-# Paleta Editorial Rosa (tema claro). Los colores llegan por variables CSS desde tema.py.
+# Tokens de presentación compartidos. Los colores llegan por variables CSS desde tema.py.
 NEON = '#FF1493'
 ORO = '#D4AF37'
 
@@ -25,7 +25,7 @@ GLASS_CSS = """
 
 /* Fondo hueso y tipografía base */
 html,body,.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:var(--atrio-bg)!important;color:var(--atrio-tinta)!important;font-family:'Inter',system-ui,sans-serif}
-[data-testid="stHeader"]{background:rgba(251,247,242,0.9)!important;backdrop-filter:blur(12px)}
+[data-testid="stHeader"]{background:rgba(var(--atrio-bg-rgb),0.9)!important;backdrop-filter:blur(12px)}
 [data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] li,[data-testid="stMain"] span,[data-testid="stMain"] [data-testid="stMetricValue"],[data-testid="stMain"] [data-testid="stMetricLabel"]{color:var(--atrio-tinta)}
 [data-testid="stCaptionContainer"] p,[data-testid="stMain"] small{color:var(--atrio-tenue)!important}
 h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif!important;color:var(--atrio-titulo)!important;letter-spacing:.2px}
@@ -66,7 +66,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif!important;color:var(--a
 [data-testid="stAlert"] svg{color:var(--atrio-neon)!important;fill:var(--atrio-neon)!important}
 
 /* Encabezado tipo héroe */
-.atrio-hero{background:var(--atrio-surface);box-shadow:var(--atrio-sombra);border:1px solid var(--atrio-borde);border-left:6px solid var(--atrio-neon);padding:28px 32px;border-radius:16px;margin-bottom:24px;color:var(--atrio-tinta)}
+.atrio-hero{background:var(--atrio-hero-gradient);box-shadow:var(--atrio-sombra);border:1px solid var(--atrio-borde);border-left:6px solid var(--atrio-neon);padding:28px 32px;border-radius:16px;margin-bottom:24px;color:var(--atrio-tinta)}
 .atrio-hero small{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--atrio-oro);font-weight:700;margin-bottom:6px}
 .atrio-hero h1{font-family:'Playfair Display',Georgia,serif!important;font-size:40px;line-height:1.15;color:var(--atrio-titulo)!important;margin:4px 0 8px}
 .atrio-hero p{color:var(--atrio-tenue)!important;margin:0}
@@ -145,6 +145,37 @@ OVERRIDE_CSS = """
 [data-testid="stExpander"] summary p,[data-testid="stExpander"] summary span{color:var(--atrio-tinta)!important}
 """
 
+GLASS_LAYERS_CSS = """
+/* Glass Executive · transparencia real: capas, blur y saturación visibles. */
+html,body,.stApp,[data-testid="stAppViewContainer"]{
+  background:
+    radial-gradient(circle at 12% 8%,rgba(213,169,190,.22),transparent 32rem),
+    radial-gradient(circle at 88% 12%,rgba(217,189,131,.18),transparent 28rem),
+    radial-gradient(circle at 70% 92%,rgba(120,170,200,.16),transparent 30rem),
+    #0B1118!important}
+[data-testid="stMainBlockContainer"]{position:relative;z-index:1}
+[data-testid="stSidebar"]{background:rgba(12,20,29,.55)!important;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border-right:1px solid rgba(255,255,255,.16)!important}
+[data-testid="stHeader"]{background:rgba(9,14,20,.42)!important;backdrop-filter:blur(18px) saturate(130%)}
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMain"] [data-testid="stForm"],
+[data-testid="stMain"] [data-testid="stExpander"],
+[data-testid="stMain"] [data-testid="stMetric"]{
+  background:rgba(239,245,249,.075)!important;
+  border:1px solid rgba(255,255,255,.17)!important;
+  backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);
+  box-shadow:0 18px 46px rgba(0,0,0,.28)!important}
+[data-testid="stMain"] input,[data-testid="stMain"] textarea,[data-testid="stMain"] [data-baseweb="select"]>div{
+  background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.18)!important;color:#F4F1EC!important}
+.atrio-hero{background:linear-gradient(125deg,rgba(213,169,190,.22),rgba(255,255,255,.06) 54%,rgba(217,189,131,.18))!important;
+  border:1px solid rgba(255,255,255,.20)!important;border-left:6px solid #D5A9BE!important;
+  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:0 18px 46px rgba(0,0,0,.30)!important}
+[data-testid="stSidebar"] [class*="st-key-atrio_menu_"] button{backdrop-filter:blur(10px)}
+[data-testid="stSidebar"] [class*="st-key-atrio_menu_"] button[data-testid="stBaseButton-primary"]{
+  background:rgba(255,255,255,.16)!important;border-color:rgba(217,189,131,.55)!important;
+  backdrop-filter:blur(18px) saturate(140%)}
+"""
+
 
 def theme(dark=False):
     """Tema claro Editorial Rosa (por defecto). El parámetro dark se conserva por compatibilidad."""
@@ -152,6 +183,8 @@ def theme(dark=False):
     st.markdown('<style>' + tema.tematizar(GLASS_CSS) + '</style>', unsafe_allow_html=True)
     st.markdown('<style>' + tema.tematizar(MENU_CSS) + '</style>', unsafe_allow_html=True)
     st.markdown('<style>' + OVERRIDE_CSS + '</style>', unsafe_allow_html=True)
+    if tema.activo() == tema.GLASS_EXECUTIVE:
+        st.markdown('<style>' + GLASS_LAYERS_CSS + '</style>', unsafe_allow_html=True)
     st.sidebar.markdown('<h1 style="font-family:\'Playfair Display\',Georgia,serif;color:var(--atrio-oro);letter-spacing:6px;margin-bottom:0">ATRIO</h1>', unsafe_allow_html=True)
 
 
@@ -202,7 +235,6 @@ def home_html(data, alerts, dark, soft, strong, today):
         '__COUNT__': str(len(rows)),
         '__TODAY__': today.isoformat(),
         '__GREETING__': 'Buenos días' if now.hour < 12 else 'Buenas tardes' if now.hour < 20 else 'Buenas noches',
-        '__ALERT_TEXT__': f'{len(alerts)} pendientes confirmados · consulta y atiende su seguimiento.' if alerts else 'Sin pendientes confirmados. Los estados sin verificar requieren revisión.',
         '__SISAE_SUMMARY__': sisae_resume(),
         '__DARK_CSS__': dark_css,
         '__TEMA_CSS__': tema.root_css(),
@@ -215,13 +247,21 @@ def home_html(data, alerts, dark, soft, strong, today):
 
 
 def home(data, alerts, dark, soft, strong, today):
-    st.iframe(home_html(data, alerts, dark, soft, strong, today), height=1250)
+    # Inicio operativo usa la misma fuente de pendientes que Centro de Pendientes.
+    import tablero_inicio as TI
+    TI.render(data, today)
 
 
 # ATRIO · Navegación visual nativa de Streamlit.
 # Únicamente cambia el control gráfico; conserva nombres y rutas originales.
 _ICONOS_MENU = {
     'Inicio': ':material/home:',
+    'Mi Calendario': ':material/calendar_today:',
+    'Pendientes': ':material/pending_actions:',
+    'Reprogramación': ':material/event_repeat:',
+    'Adaptar PDF': ':material/picture_as_pdf:',
+    'Normateca DGCFT': ':material/local_library:',
+    'Asistente virtual': ':material/auto_awesome:',
     'Programación': ':material/calendar_month:',
     'Acciones Móviles': ':material/record_voice_over:',
     'Preparar PEA': ':material/edit_document:',

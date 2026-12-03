@@ -1,0 +1,168 @@
+{
+  "justificacion": "En el contexto laboral y formativo actual, el procesamiento eficiente de textos representa una competencia instrumental esencial para el desempeño administrativo, técnico y profesional en cualquier ámbito productivo. Las organizaciones demandan personal con capacidades para estructurar documentación institucional, reportes técnicos, correspondencia ejecutiva y manuales operativos con apego a lineamientos formales de presentación y legibilidad. No obstante, es frecuente que los usuarios operen los procesadores de palabras de forma empírica y rudimentaria, desconociendo funciones avanzadas de jerarquización tipográfica, automatización de estilos, maquetación de tablas complejas y combinación de correspondencia. Esta carencia metodológica genera inconsistencias estéticas, pérdida considerable de tiempo en correcciones manuales y dificultades para estandarizar el flujo informativo en oficinas y centros de trabajo.\n\nEl presente curso de extensión en Manejo del Procesador de Texto atiende esta necesidad mediante una capacitación eminentemente práctica en entornos de cómputo, orientada a transformar los hábitos de edición empíricos en metodologías sistemáticas y estructuradas. Los participantes aprenden a configurar adecuadamente la arquitectura de páginas y secciones, diseñar tablas y recursos visuales informativos, y aplicar herramientas de automatización documental que optimizan los tiempos de respuesta administrativos. Dirigido a trabajadores en activo, estudiantes y buscadores de empleo que requieren certificar y perfeccionar sus habilidades digitales de oficina, el curso promueve el desarrollo de la autonomía productiva, la pulcritud ortotipográfica y la estandarización documental. Con ello, las personas participantes elevan de manera significativa su perfil de empleabilidad, reducen el margen de error en tareas ofimáticas y fortalecen la calidad de las comunicaciones escritas requeridas en la dinámica laboral contemporánea.",
+  "objetivo_general": "Elaborar documentos administrativos y técnicos digitales mediante el empleo estructurado de funciones de edición, diseño de página, inserción de elementos gráficos, tablas dinámicas y herramientas de automatización en el procesador de textos, con la finalidad de optimizar la comunicación escrita formal y la productividad en entornos académicos y laborales contemporáneos.",
+  "competencia": "Diseña y estructura documentos de texto de complejidad técnica y administrativa aplicando normativas tipográficas, estilos sistemáticos, esquemas gráficos y automatización de correspondencia para resolver requerimientos de comunicación documental en organizaciones y contextos productivos con calidad y eficiencia.",
+  "resultados_aprendizaje": [
+    "Configurar la estructura y formato global de documentos digitales mediante herramientas de diseño de página, tipografía y estilos para asegurar la estandarización visual.",
+    "Integrar tablas de datos, ilustraciones y diagramas explicativos conforme a criterios de maquetación y jerarquía visual para enriquecer la presentación técnica de la información.",
+    "Implementar esquemas de automatización documental mediante tablas de contenido, referencias cruzadas y combinación de correspondencia para optimizar procesos administrativos masivos."
+  ],
+  "saberes_teoricos": "Fundamentos de la interfaz del procesador de textos; gestión de archivos (formatos .docx, .pdf, .dotx); principios de composición y jerarquía tipográfica; conceptos de párrafo, sangría, interlineado y tabuladores; estructura de secciones y saltos de página; teoría del diseño de tablas y propiedades de celda; tipos y propiedades de ajuste de imágenes vectoriales y de mapa de bits; fundamentos de la automatización documental: campos, estilos jerárquicos y bases de datos para combinación de correspondencia.",
+  "saberes_procedimentales": "Configuración de márgenes, orientación y tamaños de papel normalizados; edición de bloques de texto y aplicación de formatos tipográficos; manipulación avanzada de tabulaciones y sangrías en regla; creación y modificación de estilos rápidos; inserción y diagramación de tablas personalizadas con fórmulas básicas; incrustación y ajuste de imágenes, formas y gráficos estadísticos; generación automatizada de tablas de contenido e índices analíticos; configuración y ejecución de combinación de correspondencia con orígenes de datos externos; exportación y protección de documentos finales en formatos seguros.",
+  "saberes_axiologicos": "Compromiso con la pulcritud y precisión ortotipográfica; responsabilidad en el resguardo y confidencialidad de la información institucional; actitud colaborativa y proactiva durante la resolución de incidencias en equipo; ergonomía y autocuidado postural durante la operación del equipo de cómputo; ética en el manejo y citado de fuentes externas respetando los derechos de autor; orden y método en la organización de archivos digitales en directorios de trabajo.",
+  "apertura_docente": "Presenta el programa formativo, los criterios de desempeño, las normas de seguridad e higiene del aula de cómputo y los acuerdos de convivencia grupal. Aplica un cuestionario diagnóstico estructurado y una prueba práctica inicial para explorar el dominio previo en el uso de sistemas operativos y procesadores de texto. Expone la relevancia del curso vinculando las herramientas digitales con la resolución de situaciones reales del entorno administrativo.",
+  "apertura_estudiante": "Participa en la dinámica de integración, expresa sus expectativas individuales y analiza de manera crítica las metas de aprendizaje planteadas. Resuelve la evaluación diagnóstica en el equipo asignado para identificar sus áreas de oportunidad técnicas. Asume el compromiso con el reglamento del aula de cómputo, validando las condiciones de ergonomía y cuidado de la infraestructura.",
+  "unidades": [
+    {
+      "titulo": "UNIDAD 1. ENTORNO, EDICIÓN Y FORMATO BÁSICO DEL DOCUMENTO",
+      "temas": [
+        "1.1 Interfaz de usuario, gestión de archivos y personalización del área de trabajo",
+        "1.2 Configuración de página, márgenes, orientación y saltos de sección",
+        "1.3 Formato de fuente, párrafo, sangrías y tabuladores con alineación precisa"
+      ],
+      "estrategia": "Demostración o Modelación",
+      "actividades": {
+        "teorizacion_docente": "Explica la arquitectura visual de la interfaz del procesador de textos, la función de la cinta de opciones y las reglas de diseño para la configuración de página. Demuestra la diferencia técnica entre saltos de página y saltos de sección mediante ejemplos proyectados en pantalla. Detalla los conceptos de interlineado, espaciado anterior y posterior, y la colocación exacta de tabuladores con caracteres de relleno.",
+        "teorizacion_estudiante": "Analiza las explicaciones conceptuales tomando notas esquemáticas en su libreta de trabajo sobre las funciones del procesador. Compara los distintos tipos de saltos de sección identificando los efectos en la numeración y márgenes del documento. Formula preguntas técnicas sobre las diferencias operativas entre sangría francesa, sangría de primera línea y tabulación de barra.",
+        "ejercitacion_docente": "Modela en tiempo real la creación de una plantilla institucional configurando márgenes simétricos, encabezados diferenciados y tabulaciones para listas de precios. Guía a los participantes paso a paso en el uso de atajos de teclado para la selección y formateo veloz de texto. Supervisa la práctica individual en cada terminal corrigiendo errores de maquetación y configuraciones incorrectas de párrafo.",
+        "ejercitacion_estudiante": "Aplica formato integral a un documento de texto no estructurado proporcionado por el instructor en su computadora personal. Configura márgenes normalizados, sangrías de primera línea y una tabla tabulada de tres columnas utilizando tabuladores decimales y con relleno. Guarda y exporta el archivo procesado en carpetas locales designadas utilizando la nomenclatura técnica estipulada.",
+        "reflexion_docente": "Coordina un plenario breve donde expone dos documentos con idéntico contenido pero distinto nivel de formato para comparar su impacto comunicativo. Plantea interrogantes sobre el tiempo invertido en formatear párrafos manualmente frente al uso de herramientas paramétricas. Sintetiza los criterios de pulcritud y claridad que deben regir todo documento institucional formal.",
+        "reflexion_estudiante": "Examina críticamente su propio archivo de práctica detectando inconsistencias en el espaciado o alineación de párrafos. Comparte en grupo las dificultades encontradas durante la manipulación de la regla y la colocación de tabuladores. Valora la importancia de normalizar márgenes y fuentes tipográficas como estándar de calidad profesional."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Lista de cotejo",
+        "evidencia": "Documento administrativo estructurado con márgenes personalizados, saltos de sección y esquema de tabulaciones formales",
+        "criterios": [
+          "Aplica márgenes, orientación y tamaño de papel según las especificaciones técnicas solicitadas en la práctica.",
+          "Configura sangrías, interlineados y espaciados de párrafo utilizando las herramientas de menú sin recurrir a espacios en blanco consecutivos.",
+          "Establece tabuladores con alineación izquierda, derecha o decimal y caracteres de relleno de forma uniforme y precisa."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 2. ESTILOS JERÁRQUICOS, LISTAS Y ORGANIZACIÓN DEL CONTENIDO",
+      "temas": [
+        "2.1 Creación, modificación y aplicación de estilos de texto",
+        "2.2 Listas numeradas, con viñetas y esquemas multinivel",
+        "2.3 Encabezados, pies de página y numeración diferenciada por secciones"
+      ],
+      "estrategia": "Basado en Problemas",
+      "actividades": {
+        "teorizacion_docente": "Expone los fundamentos de la jerarquía visual de la información y la importancia de los estilos en la estructura interna de documentos extensos. Explica la relación directa entre los niveles de título (Título 1, Título 2) y la navegabilidad del documento. Presenta la lógica de vinculación y desvinculación de encabezados entre secciones para manejar folios romanos y arábigos.",
+        "teorizacion_estudiante": "Registra las diferencias metodológicas entre aplicar formato directo a un texto y asignar estilos rápidos predefinidos o modificados. Analiza el funcionamiento de los esquemas multinivel y cómo se vinculan a los niveles de encabezado del documento. Deduce la utilidad de separar preliminares de capítulos mediante saltos de sección de página siguiente.",
+        "ejercitacion_docente": "Plantea un problema técnico consistente en un manual desordenado de 15 páginas que debe homogeneizarse en diseño y numeración bajo estándares específicos. Demuestra cómo crear un nuevo estilo de párrafo corporativo y cómo modificar los atributos globales de fuente y color de los títulos. Monitorea la resolución del problema orientando a quienes presentan fallas al desvincular el encabezado en la sección correspondiente.",
+        "ejercitacion_estudiante": "Resuelve la problemática estructurando el manual extenso mediante la asignación estricta de niveles de título 1, 2 y 3. Diseña una lista multinivel personalizada vinculada a los encabezados para numerar automáticamente capítulos y subcapítulos. Configura encabezados y pies de página omitiendo la carátula, foliando los preliminares en números romanos y el cuerpo en arábigos.",
+        "reflexion_docente": "Promueve un debate guiado sobre la eficiencia temporal al cambiar la tipografía general de un documento de cien páginas mediante modificación de estilos versus método manual. Retroalimenta los casos donde la numeración de página se vio alterada por una mala ruptura de vínculos entre secciones. Concluye destacando el valor de la disciplina técnica en la arquitectura del documento.",
+        "reflexion_estudiante": "Verifica mediante el panel de navegación que la jerarquía de títulos de su manual sea lógica, continua y carezca de saltos indebidos. Comenta con sus pares los beneficios de utilizar estilos para mantener la coherencia estética en trabajos de gran extensión. Reconoce la relevancia de desvincular secciones para satisfacer normativas editoriales e institucionales."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Coevaluación",
+        "instrumento": "Rúbrica analítica",
+        "evidencia": "Manual de procedimientos estructurado con estilos personalizados, esquema multinivel y encabezados desvinculados por sección",
+        "criterios": [
+          "Asigna estilos de título jerárquicos coherentes que reflejan la estructura capitular en el panel de navegación.",
+          "Construye esquemas multinivel configurando sangrías de texto y sangrías de número de manera proporcional.",
+          "Desvincula encabezados y pies de página entre secciones logrando una numeración romana para preliminares y arábiga para el cuerpo."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 3. TABLAS, ELEMENTOS VISUALES Y MAQUETACIÓN GRÁFICA",
+      "temas": [
+        "3.1 Inserción, diseño, formato y alineación de tablas complejas",
+        "3.2 Incorporación y ajuste de imágenes, formas e ilustraciones digitales",
+        "3.3 Creación de diagramas conceptuales, organigramas y gráficos vinculados"
+      ],
+      "estrategia": "Elaboración de Proyectos",
+      "actividades": {
+        "teorizacion_docente": "Expone las propiedades estructurales de las tablas en el procesador: combinación de celdas, dirección del texto, división de tablas y repetición de filas de título en páginas subsecuentes. Explica los distintos ajustes de texto para elementos gráficos (en línea, cuadrado, estrecho, detrás o delante del texto) y su impacto en la diagramación. Desarrolla las pautas para insertar gráficos SmartArt y diagramas de flujo sin romper la fluidez del texto.",
+        "teorizacion_estudiante": "Toma apuntes técnicos sobre las propiedades de alineación vertical y horizontal dentro de celdas de una tabla. Examina ejemplos visuales de maquetación reconociendo las consecuencias de utilizar un ajuste gráfico inadecuado que desplace párrafos. Plantea cuestionamientos sobre la inserción de fórmulas básicas dentro de celdas y la importación de datos externos.",
+        "ejercitacion_docente": "Orienta el inicio de un proyecto de catálogo técnico-comercial que debe incluir tablas de cotización, organigramas de la empresa y fotografías de productos. Modela en el proyector la alineación de tablas con bordes personalizados, sombreados armónicos y repetición de encabezados. Supervisa las prácticas en laboratorio revisando que las imágenes mantengan sus proporciones sin deformación y respeten las márgenes.",
+        "ejercitacion_estudiante": "Desarrolla el catálogo propuesto insertando tablas formateadas con alineación numérica precisa y totales calculados mediante fórmulas básicas. Inserta fotografías de productos configurando ajustes cuadrados y márgenes de corte adecuados para evitar desbordes visuales. Construye un organigrama funcional y un diagrama conceptual utilizando herramientas de formas y gráficos integrados.",
+        "reflexion_docente": "Coordina una sesión de observación cruzada donde los estudiantes proyectan sus catálogos para analizar la armonía visual y legibilidad de tablas y gráficos. Formula preguntas reflexivas acerca de cómo el diseño gráfico apoya o entorpece la comprensión de datos numéricos. Concluye reiterando la importancia de la sobriedad y la ergonomía visual en documentos profesionales.",
+        "reflexion_estudiante": "Evalúa el balance estético de su propio proyecto comprobando que ninguna imagen distorsione la fluidez del texto adyacente. Expresa las ventajas de utilizar herramientas nativas de tablas y formas frente a la inserción de capturas de pantalla de baja calidad. Asume el compromiso de cuidar la resolución y proporción de los elementos visuales en futuros documentos."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Guía de observación",
+        "evidencia": "Catálogo técnico-comercial maquetado con tablas de datos numéricos formateadas, imágenes ajustadas y diagramas explicativos",
+        "criterios": [
+          "Diseña tablas con bordes, sombreados, alineación de celda y repetición de fila de encabezado en saltos de página.",
+          "Ajusta imágenes y formas manteniendo su escala proporcional e integrándolas armónicamente al texto sin invadir márgenes.",
+          "Construye diagramas de flujo u organigramas legibles y alineados con la jerarquía informativa del proyecto."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    },
+    {
+      "titulo": "UNIDAD 4. AUTOMATIZACIÓN, REFERENCIAS Y COMBINACIÓN DE CORRESPONDENCIA",
+      "temas": [
+        "4.1 Generación automatizada de tablas de contenido e ilustraciones",
+        "4.2 Notas al pie, citas y bibliografía bajo estándares formales",
+        "4.3 Combinación de correspondencia mediante listas y bases de datos"
+      ],
+      "estrategia": "Análisis de Casos",
+      "actividades": {
+        "teorizacion_docente": "Explica la mecánica operativa de las tablas de contenido automáticas a partir de los campos generados por los estilos de título. Desarrolla la metodología para insertar notas al pie, marcadores, referencias cruzadas y administrar fuentes bibliográficas bajo estándares internacionales. Expone el concepto de combinación de correspondencia, identificando el documento principal, el origen de datos (hoja de cálculo o tabla) y los campos combinados.",
+        "teorizacion_estudiante": "Registra los pasos lógicos para actualizar campos de tabla de contenido completa o sólo números de página tras realizar ediciones. Comprende el funcionamiento de los campos de combinación y cómo se relacionan con las columnas de una base de datos externa. Identifica la utilidad operativa de generar cartas de notificación o reconocimientos masivos sin duplicar manualmente plantillas.",
+        "ejercitacion_docente": "Presenta el caso práctico de una institución que debe emitir 50 constancias y cartas personalizadas con datos variables a partir de un listado externo. Realiza la modelación del proceso conectando una lista de destinatarios al documento modelo e insertando bloques de dirección y campos específicos. Guía a los participantes en la resolución de inconsistencias con formatos numéricos o de fecha en los campos combinados.",
+        "ejercitacion_estudiante": "Genera la tabla de contenido y el índice de tablas de un documento técnico extenso comprobando la exactitud de los números de página. Vincula una carta modelo de notificación con un archivo de datos externo, insertando campos combinados de nombre, folio y calificación. Ejecuta la combinación de correspondencia filtrando registros y generando el archivo final individualizado listo para su distribución.",
+        "reflexion_docente": "Dirige un análisis comparativo sobre el costo operativo y tiempo empleado en la redacción masiva manual versus el proceso automatizado de correspondencia. Destaca los riesgos asociados a la fuga de datos o errores en la base de origen durante procesos automatizados. Enfatiza la necesidad de revisar rigurosamente el documento de muestra antes de procesar lotes masivos.",
+        "reflexion_estudiante": "Revisa los documentos combinados generados comprobando la concordancia de género, espaciados y datos específicos en cada registro individual. Reflexiona sobre la reducción drástica de tiempos que brinda la automatización en tareas administrativas cotidianas. Desarrolla una postura crítica respecto a la verificación previa y el manejo responsable de datos personales."
+      },
+      "evaluacion": {
+        "momento": "Formativa",
+        "tipo": "Heteroevaluación",
+        "instrumento": "Lista de cotejo",
+        "evidencia": "Expediente de correspondencia masiva combinada y reporte técnico con tabla de contenido e ilustraciones automatizadas",
+        "criterios": [
+          "Inserta y actualiza tablas de contenido automáticas que reflejan fielmente la estructura capitular y paginación del documento.",
+          "Configura citas y notas al pie cumpliendo con la estructura formal de referencia sin errores de enlace.",
+          "Ejecuta la combinación de correspondencia vinculando campos de datos externos sin alterar el formato de la carta modelo."
+        ]
+      },
+      "mediacion_horas": 2,
+      "practica_horas": 12
+    }
+  ],
+  "cierre_docente": "Modela la integración de los componentes en un portafolio de evidencias digital que reúne el proyecto integrador final del curso. Coordina la aplicación del instrumento de evaluación sumativa analizando el cumplimiento de los estándares de calidad tipográfica y automatización. Conduce la sesión plenaria de retroalimentación final, entrega evaluaciones y orienta sobre opciones formativas subsecuentes de la especialidad.",
+  "cierre_estudiante": "Integra, depura y entrega su documento final multipropósito en los formatos solicitados (.docx y .pdf) según las especificaciones acordadas. Resuelve la autoevaluación final identificando el nivel de competencia alcanzado frente al perfil inicial de ingreso. Participa en la retroalimentación grupal exponiendo sus aprendizajes y formulando metas de aplicación en su contexto laboral o escolar.",
+  "criterios_evaluacion": [
+    "Estructura un documento técnico integral aplicando diseño de página normalizado, saltos de sección y estilos jerárquicos coherentes.",
+    "Incorpora tablas formateadas y recursos gráficos ilustrativos con ajustes de texto precisos que enriquecen la comunicación de datos.",
+    "Genera tablas de contenido automatizadas y ejecuta la combinación de correspondencia masiva a partir de orígenes de datos sin errores de sintaxis."
+  ],
+  "actividades_extracurriculares": "Como actividad transversal institucional, se propone la realización de una jornada de concientización ergonómica y pausas activas para la prevención del síndrome del túnel carpiano y la fatiga postural en operadores de computadoras, complementada con la asistencia y participación cívica en la ceremonia institucional mensual de honores a la bandera. Como actividad formativa vinculada a la especialidad, se propone organizar una clínica solidaria comunitaria de apoyo digital, en la cual los participantes asistan de forma voluntaria a personas adultas mayores de la localidad en la redacción, edición e impresión de solicitudes oficiales, trámites vecinales y currículos laborales, fomentando la responsabilidad social y la empatía comunitaria.",
+  "habilidades_docente": {
+    "conocimientos": "Dominio avanzado de aplicaciones de procesamiento de textos, tipografía digital, técnicas de maquetación, normas de citado bibliográfico, automatización ofimática y didáctica de la educación basada en competencias.",
+    "habilidades": "Facilidad para la demostración práctica en entornos computarizados, capacidad de diagnóstico y resolución de problemas de software en tiempo real, comunicación asertiva y diseño de secuencias didácticas centradas en la práctica.",
+    "actitudes": "Paciencia y empatía pedagógica ante ritmos de aprendizaje diversos, compromiso ético con la calidad educativa, orden y sistematicidad en la retroalimentación técnica, y fomento del trabajo colaborativo."
+  },
+  "recursos": {
+    "equipo": "Requerimientos propuestos para el grupo programado de 10 participantes: 11 computadoras personales de escritorio (1 para el docente y 10 para los estudiantes) con procesador multinúcleo de mínimo 2.5 GHz, 8 GB de memoria RAM, unidad de almacenamiento de estado sólido de 240 GB, pantalla de 21.5 pulgadas Full HD, teclado en español y ratón óptico ergonómico; 1 proyector digital de video con resolución nativa mínima de 1280x800 píxeles, luminosidad de 3,500 lúmenes y conectividad HDMI con cable de 5 metros para demostración docente.",
+    "herramientas": "11 licencias funcionales de suite ofimática actualizada que incluya procesador de textos profesional con soporte completo para estilos, tablas de contenido y combinación de correspondencia (tipo Microsoft Word o LibreOffice Writer versión reciente); sistema operativo con interfaz gráfica de 64 bits actualizado; software lector de documentos portátiles (PDF); herramienta utilitaria para compresión de archivos.",
+    "materiales": "Consumibles propuestos: 10 memorias USB de 16 GB para respaldo y portafolio individual de prácticas; 1 resma de papel bond blanco tamaño carta de 75 g/m² (500 hojas) para pruebas impresas de maquetación y verificación visual de documentos; 11 carpetas plásticas para expediente físico; 1 frasco de líquido limpiador de pantallas y 2 paños de microfibra para mantenimiento de periféricos; banco de archivos digitales provisto por el docente (textos sin formato, imágenes de muestra y tablas de datos tabulares para prácticas de combinación).",
+    "apoyo": "Material de apoyo: Manual didáctico digital del participante con guías paso a paso por unidad, hojas de especificaciones técnicas para las prácticas de laboratorio y formatos impresos de instrumentos de evaluación (listas de cotejo y rúbricas). Mobiliario: 10 estaciones de trabajo individuales de cómputo con espacio para teclado y libreta de notas; 10 sillas ergonómicas giratorias con soporte lumbar y altura ajustable; 1 escritorio y silla ejecutiva para el instructor; 1 pintarrón blanco porcelanizado con juego de 4 plumones recargables y borrador.",
+    "conectividad": "Acceso a red de área local (LAN) cableada o inalámbrica de alta estabilidad con conexión a Internet de banda ancha simétrica (mínimo 20 Mbps compartidos) para la descarga controlada de plantillas institucionales, consulta de repositorios digitales y sincronización de portafolios en carpetas de almacenamiento en red."
+  },
+  "referencias": {
+    "bibliografica": [
+      "Cox, J., & Lambert, J. (2019). Step by Step Microsoft Word (Office 2019). Microsoft Press.",
+      "Gookin, D. (2021). Word For Dummies. John Wiley & Sons."
+    ],
+    "hemerografica": [],
+    "cibergrafica": [
+      "Microsoft Corporation. (2023). Aprendizaje y soporte técnico de Word. https://support.microsoft.com/es-es/word",
+      "The Document Foundation. (2023). Guía del usuario de LibreOffice Writer. https://documentation.libreoffice.org/es/"
+    ]
+  }
+}

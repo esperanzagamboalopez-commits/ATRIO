@@ -1,0 +1,49 @@
+ATRIO · CARPETA DE RECURSOS DE OPERACIÓN REAL
+=============================================
+
+Esta carpeta (datos\recursos) corresponde a la OPERACIÓN REAL del CECATI 31.
+Aquí NO hay datos de demostración: los archivos ficticios viven en datos_demo\recursos.
+
+ARCHIVOS QUE USTED DEBE COLOCAR AQUÍ (los aporta el plantel):
+
+1) PROGRAMACION DE CURSOS.xlsx
+   Programación institucional por especialidad y docente.
+   Debe conservar sus hojas, encabezados y estructura original.
+   ATRIO lee los cursos a partir de la fila 15.
+
+2) SISAE.zip
+   ZIP exportado por SISAE. Debe contener al menos:
+     PROG_CURSOS1.DBF  e  INSCRIPCION.DBF
+   ATRIO tolera espacios y mayúsculas en los nombres de los DBF.
+
+3) Plantilla_Datos_Docentes_PEA_CECATI31.xlsx
+   Ya se incluye VACÍA (solo encabezados de la hoja DOCENTES).
+   Llénela con el padrón real de docentes del plantel.
+
+4) PEA_final en blanco.docx
+   Ya incluida. Es el formato institucional CONGELADO. No modifique su estructura.
+
+5) DIAS_SIN_CLASE.json
+   Ya incluida como ejemplo. Sustitúyala por los días inhábiles reales del ciclo.
+   Formato: lista de fechas ISO, por ejemplo ["2026-11-02","2026-12-25"].
+
+6) acm\ACM_Asistencia_Plantilla.xlsx   (OPCIONAL, no incluida)
+   Plantilla institucional de listas de asistencia ACM.
+   No existe en el paquete de origen; debe solicitarla al área que la administra.
+   Sin ella, el módulo ACM funciona pero advierte que falta la plantilla.
+
+CÓMO CARGARLOS
+--------------
+Opción A (recomendada): entre a ATRIO > Ajustes > "Recursos · archivos y plantillas
+con respaldo", elija el recurso, suba el archivo y pulse "Validar y guardar recurso".
+ATRIO conserva la versión anterior como respaldo.
+
+Opción B: copie los archivos directamente en esta carpeta con los nombres exactos
+y reinicie ATRIO.
+
+IMPORTANTE
+----------
+- Ninguna carga borra ni sobrescribe la base de datos atrio.sqlite3.
+- Si ya tiene una base real (atrio.sqlite3) de una instalación anterior, cópiela en
+  datos\ SIN borrar la existente; haga respaldo antes con RESPALDAR_ATRIO.bat.
+- No mezcle archivos de datos_demo con esta carpeta.

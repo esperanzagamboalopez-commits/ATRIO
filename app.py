@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import html, json, os
 import streamlit as st
 import centro as C
+import indexador_conocimiento as IDX
 import trabajos as J
 import interfaz as UI
 import tema
@@ -22,6 +23,7 @@ import pendientes as PEND
 import reprogramacion as REPRO
 import adaptar_pdf as ADP
 import asistente_flotante as FLOT
+import normateca_ui as NT
 def safe_error(exc):
  key=os.getenv('GEMINI_API_KEY')
  return str(exc).replace(key,'[CLAVE OCULTA]') if key else str(exc)
@@ -31,17 +33,35 @@ DARK=False
 if not C.setting('tema_migrado_claro',False):
  C.set_setting('tema_visual',tema.DEFECTO)
  C.set_setting('tema_migrado_claro',True)
-tema.fijar(C.setting('tema_visual',tema.DEFECTO))
+# La paleta de Órbita se conserva en Ajustes y se previsualiza en vivo desde los color pickers.
+_PALETA_KEY_PREFIX = '_atrio_orbita_paleta_'
+_paleta_base = tema.paleta_predeterminada()
+_paleta_guardada = tema.validar_paleta(C.setting('tema_paleta_personalizada',{}))
+for _campo, _valor in _paleta_base.items():
+ st.session_state.setdefault(_PALETA_KEY_PREFIX + _campo, _paleta_guardada.get(_campo,_valor))
+_paleta_previa = {
+ _campo: st.session_state.get(_PALETA_KEY_PREFIX + _campo,_valor)
+ for _campo,_valor in _paleta_base.items()
+}
+tema.fijar(C.setting('tema_visual',tema.DEFECTO),_paleta_previa)
 UI.theme(DARK)
 AC.exigir()  # Acceso privado: nada se muestra antes de la contraseña.
 try:
- if not C.groups():C.import_program(C.RES/'PROGRAMACION DE CURSOS.xlsx')
+ _programacion=C.RES/'PROGRAMACION DE CURSOS.xlsx'
+ if _programacion.exists():
+  # Si el Excel cambió en disco (por ejemplo, se copió una nueva versión),
+  # se reimporta al iniciar para que los cambios se vean sin pasos extra.
+  _programacion_sha=C.sha(_programacion.read_bytes())
+  if not C.groups() or C.setting('programacion_sha256')!=_programacion_sha:
+   C.import_program(_programacion)
+ elif not C.groups():
+  raise FileNotFoundError('PROGRAMACION DE CURSOS.xlsx')
 except FileNotFoundError as e:
  st.error('Falta el archivo PROGRAMACION DE CURSOS.xlsx. Por favor, súbelo en Ajustes · Recursos.')
 except Exception as e:
  st.error(f'No se pudo leer la programación: {safe_error(e)}. Revisa el archivo en Ajustes · Recursos; la aplicación sigue disponible.')
 a=tema.PRESETS[tema.activo()]['accent'];b=tema.PRESETS[tema.activo()]['gold']
-PAGES=['Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Seguimiento y MCE','Control escolar','Constancias y folios','Excel para MCE','Mis PEA','SISAE · Cortes','Auditoría histórica','Evaluación trimestral','Revisor','Asistente virtual','Ajustes','Respaldos']
+PAGES=['Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Seguimiento y MCE','Control escolar','Constancias y folios','Excel para MCE','Mis PEA','SISAE · Cortes','Auditoría histórica','Evaluación trimestral','Revisor','Asistente virtual','Normateca DGCFT','Ajustes','Respaldos']
 if 'jump' in st.session_state:st.session_state['_atrio_pagina_actual']=st.session_state.pop('jump')
 UI._ICONOS_MENU['Asistente virtual']=':material/auto_awesome:'
 nav=UI.menu_visual(OM.orden_actual(PAGES,C.setting('orden_menu',[])))
@@ -59,18 +79,8 @@ if query:
   found=st.selectbox('Resultados',hits,format_func=lambda g:f"{g['hoja']} · {g['nombre']} · {g['inicio']}")
   if st.button('Abrir curso'):
    st.session_state['selected']=found['id'];st.session_state['teacher']=found['hoja'];st.session_state['editor_group']=found['id'];st.session_state['pea110_stage']='contenido';st.session_state['jump']='Preparar PEA';st.rerun()
-alerts=[]
-for g in data_operativos:
- s=C.status(g['id'])
- if s['mce']=='Observado':alerts.append((g,'PEA devuelto con observaciones'))
- elif g['tipo']!='Regular' and s['mce']=='No subido':alerts.append((g,'PEA pendiente de subir al MCE'))
- elif s['doc']=='Sin PEA':alerts.append((g,'PEA confirmado por elaborar'))
-st.sidebar.caption(f'{len(alerts)} pendientes confirmados · los sin verificar no se cuentan como atrasos')
-if alerts:
- st.markdown(f'<div class="floating">● {len(alerts)} pendientes por atender</div>',unsafe_allow_html=True)
- with st.sidebar.expander('Ver pendientes',expanded=False):
-  for g,msg in alerts:st.write(f"{g['nombre']} · {msg}")
-if nav not in ('Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Preparar documento','Seguimiento y MCE','Control escolar','Constancias y folios','Revisor','Asistente virtual','Auditoría histórica'):UI.heading(nav,a,b)
+alerts=[]  # El seguimiento se concentra en Inicio y Centro de Pendientes.
+if nav not in ('Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Preparar documento','Seguimiento y MCE','Control escolar','Constancias y folios','Revisor','Asistente virtual','Normateca DGCFT','Auditoría histórica'):UI.heading(nav,a,b)
 def show_group(g):
  st.subheader(g['nombre']);st.caption(f"{g['hoja']} · {g['tipo']} · {g['duracion']:g} horas")
  st.write(f"Inicio: {UI.fecha(g['inicio'])} · Término: {UI.fecha(g['fin'])}")
@@ -84,8 +94,6 @@ def select_group(key='select'):
 
 if nav=='Inicio':
  UI.home(data_operativos,alerts,DARK,a,b,today)
- if st.button('Abrir seguimiento de PEA y MCE →',key='home_follow'):
-  st.session_state['jump']='Seguimiento y MCE';st.rerun()
 
 elif nav in ('Programación','Preparar PEA','Control escolar','Constancias y folios','Seguimiento y MCE'):
  number={'Programación':2,'Preparar PEA':3,'Seguimiento y MCE':3,'Control escolar':4,'Constancias y folios':5}[nav]
@@ -118,10 +126,17 @@ elif nav=='Preparar documento':
  else:F112.panel(g)
 
 elif nav=='Acciones Móviles':
- ACM.panel_oficios(data,C)  # El encabezado se dibuja arriba, una sola vez.
+ ACM.panel_oficios(data,C)  # Se conserva el generador de oficios existente.
+ st.divider()
+ st.markdown('### Listas de asistencia ACM')
+ import acm_asistencia as ACM_ASIST
+ ACM_ASIST.panel_listas(data,C)
 
 elif nav=='Revisor':
  R112.panel(data)
+
+elif nav=='Normateca DGCFT':
+ NT.panel()
 
 elif nav=='Asistente virtual':
  AI214.panel(data,C)
@@ -146,6 +161,29 @@ elif nav=='Auditoría histórica':
 
 elif nav=='Ajustes':
  OM.panel_ajustes(PAGES,C)
+ _db=C.DATA/'atrio.sqlite3'
+ _es_demo='demo' in str(C.DATA).lower()
+ st.caption(('MODO DEMOSTRACIÓN · datos ficticios' if _es_demo else 'MODO OPERACIÓN REAL')+
+  ' · Carpeta: '+str(C.DATA)+' · Base: '+('creada' if _db.exists() else 'sin crear')+
+  ' · Grupos: '+str(len(C.groups())))
+ _prog_ok=st.session_state.pop('_atrio_prog_ok',None)
+ if _prog_ok:
+  st.success(f'Programación actualizada: {_prog_ok[0]} grupos vigentes en la base. Ya puedes consultarlos en Programación y Mi Calendario.')
+  if _prog_ok[1]:
+   with st.expander('Avisos de la importación',expanded=True):
+    for _aviso in _prog_ok[1]:st.warning(_aviso)
+ if st.session_state.pop('_atrio_orbita_palette_saved',False):
+  st.success('Paleta guardada y ATRIO Órbita aplicado.')
+
+ with st.expander('🧠 Centro de Conocimiento (Leer carpetas históricas)', expanded=False):
+  st.caption('Coloca tus oficios, PEAs y documentos pasados en la carpeta `datos/documentos_historicos`. Luego presiona el botón para que la IA los lea y los recuerde.')
+  if st.button('Escanear Carpeta de Documentos y Aprender', type='primary'):
+   try:
+    docs, total = IDX.indexar_carpeta(C.DATA / 'documentos_historicos')
+    st.success(f'¡Memoria actualizada! Se leyeron {docs} archivos nuevos. Total en memoria: {total} documentos.')
+   except Exception as e:
+    st.error(f'Error al escanear: {e}')
+
  with st.expander('Instituciones y sedes ACM · Catálogo editable',expanded=False):
   ACM.panel_catalogo(C)
  if st.button('Actualizar o comparar respaldos SISAE →'):st.session_state['jump']='SISAE · Cortes';st.rerun()
@@ -160,6 +198,9 @@ elif nav=='Ajustes':
   if acm_kind:
    st.caption('Sustituye únicamente el Word de '+acm_kind+'. Conserva {{GRUPOS}} y las demás variables del formato vigente; los documentos ya emitidos no cambiarán.')
   upload=st.file_uploader('Seleccionar archivo',type=[ext],key='ajuste129_upload')
+  if filename=='PROGRAMACION DE CURSOS.xlsx' and not (C.RES/filename).exists():
+   st.info('Primera carga: todavía no existe una programación en esta carpeta. Al guardarla se importarán los grupos y se mostrarán de inmediato.')
+  _recargar_ajustes=False
   if upload is not None and st.button('Validar y guardar recurso',key='ajuste129_guardar'):
    try:
     if acm_kind:
@@ -167,9 +208,15 @@ elif nav=='Ajustes':
      st.success('Plantilla Word de '+acm_kind+' actualizada. La anterior quedó respaldada.')
      st.caption('Marcadores conservados: '+', '.join(result['marcadores']))
     else:
-     result=C.save_resource(filename,upload.getvalue());st.success('Recurso guardado con respaldo anterior.')
-     if result:st.write(f'{result[0]} grupos importados');st.write(result[1])
+     result=C.save_resource(filename,upload.getvalue())
+     if filename=='PROGRAMACION DE CURSOS.xlsx':
+      st.session_state['_atrio_prog_ok']=(result[0] if result else 0,list(result[1]) if result else [])
+      _recargar_ajustes=True
+     else:
+      st.success('Recurso guardado con respaldo anterior.')
+      if result:st.write(f'{result[0]} grupos importados');st.write(result[1])
    except Exception as e:st.error(f'No se reemplazó el recurso: {e}')
+  if _recargar_ajustes:st.rerun()
   st.caption('El calendario PDF y el membrete general se almacenan como recursos; no se aplican automáticamente a documentos en esta entrega.')
  with st.expander('Completar o corregir perfil docente',expanded=False):
   st.caption('Especialidad y firma son datos independientes. La imagen no se inserta automáticamente en documentos.')
@@ -217,6 +264,35 @@ elif nav=='Ajustes':
    except Exception as e:st.error(str(e))
   checked=st.checkbox('Confirmo que estos días corresponden al calendario que usaré',value=C.setting('calendario_confirmado',False))
   if st.button('Guardar confirmación del calendario'):C.set_setting('calendario_confirmado',checked);st.success('Confirmación guardada.')
+ with st.expander('Personalizar · Mi paleta',expanded=False):
+  st.caption('Ajusta cuatro colores de ATRIO Órbita. Los cambios se previsualizan en vivo cuando ese tema está activo; la tipografía y las superficies de lectura se mantienen controladas para conservar el contraste.')
+  if tema.activo()!=tema.ORBITA:
+   st.info('Para ver los cambios en la aplicación, selecciona «ATRIO Órbita» en el apartado Autoridades y presentación.')
+  if st.button('Restablecer paleta original de Órbita',key='orbita_palette_reset'):
+   C.set_setting('tema_paleta_personalizada',{})
+   for _campo in _paleta_base:
+    st.session_state.pop(_PALETA_KEY_PREFIX + _campo,None)
+   st.rerun()
+  _cols_paleta=st.columns(4)
+  _etiquetas_paleta=[
+   ('fondo','Fondo general'),
+   ('acento','Color principal'),
+   ('secundario','Color secundario'),
+   ('calendario','Calendario'),
+  ]
+  _paleta_borrador={}
+  for _col,(_campo,_etiqueta) in zip(_cols_paleta,_etiquetas_paleta):
+   with _col:
+    _paleta_borrador[_campo]=st.color_picker(
+     _etiqueta,
+     value=st.session_state.get(_PALETA_KEY_PREFIX + _campo,_paleta_base[_campo]),
+     key=_PALETA_KEY_PREFIX + _campo,
+    )
+  if st.button('Guardar paleta y aplicar ATRIO Órbita',key='orbita_palette_save',type='primary'):
+   C.set_setting('tema_paleta_personalizada',tema.validar_paleta(_paleta_borrador))
+   C.set_setting('tema_visual',tema.ORBITA)
+   st.session_state['_atrio_orbita_palette_saved']=True
+   st.rerun()
  with st.expander('Autoridades y presentación',expanded=False):
   with st.form('settings'):
    valida=st.text_input('Valida',C.setting('valida','Lila Inurreta Fernández'));visto=st.text_input('Visto bueno',C.setting('visto','Lila Inurreta Fernández'));autoriza=st.text_input('Autoriza',C.setting('autoriza','Sergio López Hernández'))
@@ -239,6 +315,7 @@ elif nav=='Ajustes':
   except Exception as e:st.error(str(e))
 
 elif nav=='Respaldos':
+ st.caption(('MODO DEMOSTRACIÓN · datos ficticios' if 'demo' in str(C.DATA).lower() else 'MODO OPERACIÓN REAL')+' · Carpeta de datos activa: '+str(C.DATA))
  st.write('El trabajo se guarda en la carpeta datos: SQLite, recursos, versiones y documentos. Cerrar el navegador no borra esos archivos de Cloud Shell.')
  if st.button('Preparar respaldo completo de datos'):st.session_state['backup']=C.backup()
  if 'backup' in st.session_state:st.download_button('Descargar respaldo',st.session_state['backup'],file_name='ATRIO_RESPALDO_DATOS.zip')

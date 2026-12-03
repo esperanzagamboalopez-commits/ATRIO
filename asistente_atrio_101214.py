@@ -81,12 +81,36 @@ def consulta_local_basica(pregunta, grupos, C, hoy=None):
 
 
 
+def _respuesta_3(valores, fuente="Consulta local ATRIO", estado=None):
+    """Normaliza retornos antiguos de 1/2 elementos al contrato de 3 elementos."""
+    if valores is None:
+        return None
+    if isinstance(valores, (tuple, list)):
+        if len(valores) == 3:
+            texto, origen, contexto = valores
+            return str(texto or ""), str(origen or fuente), contexto if isinstance(contexto, dict) else {}
+        if len(valores) == 2:
+            texto, origen = valores
+            return str(texto or ""), str(origen or fuente), dict(estado or {})
+        if len(valores) == 1:
+            return str(valores[0] or ""), fuente, dict(estado or {})
+        raise ValueError(f"Respuesta del asistente con {len(valores)} elementos; se esperaban 1, 2 o 3.")
+    return str(valores), fuente, dict(estado or {})
+
+
 def consulta_local(pregunta, grupos, C, hoy=None):
-    # Primero los datos reales, sin conexión externa.
-    import atrio_consultas_1012141 as REG
-    respuesta=REG.responder(pregunta,C,grupos)
-    if respuesta is not None:return respuesta
-    return consulta_local_basica(pregunta,grupos,C,hoy)
+    """Consulta el enrutador local y normaliza todas las respuestas a tres campos."""
+    try:
+        import atrio_consultas_1012141 as REG
+        respuesta = REG.responder(pregunta, C, grupos)
+        if respuesta is not None:
+            return _respuesta_3(respuesta, "Consultas locales ATRIO")
+    except Exception as exc:
+        print(f"[ATRIO Asistente] Falló REG.responder: {type(exc).__name__}: {exc}")
+
+    basica = consulta_local_basica(pregunta, grupos, C, hoy)
+    return _respuesta_3(basica, "Guía local ATRIO") if basica is not None else None
+
 
 
 def _clave_gemini():
@@ -133,9 +157,33 @@ PEA = "Mis PEA · artifacts, biblioteca_pea, pea_repo_actual_101213 y pea_hist_1
 IMPACT = "Programación, Mis PEA, status, calendario y corte SISAE local"
 DATES = r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b"
 
+
 def responder_local(pregunta, C, memoria):
+    import atrio_consultas_1012141 as REG
+    import unicodedata
+    import re
+    
+    def normal(s):
+        s = unicodedata.normalize('NFKD', str(s or '').strip())
+        return re.sub(r'\s+', ' ', ''.join(c for c in s if unicodedata.category(c) != 'Mn').lower())
+    
+    q = normal(pregunta)
+    
+    # INTERCEPCIÓN DIRECTA (Evita que el sistema se caiga)
+    if any(k in q for k in ("cuesta", "precio", "costo", "vale", "oferta", "soldadura", "electricidad", "informatica")):
+        return (REG.buscar_en_oferta_pdf(pregunta), "Oferta Educativa (PDF)", {})
+    if any(k in q for k in ("alumno", "estudiante", "control", "discapacidad", "matricula", "inscrito", "alan", "baruch")):
+        return (REG.consultar_alumnos_sisae(pregunta), "SISAE · Búsqueda", {})
+    if any(k in q for k in ("oficio", "carpeta", "documento", "pat", "subdireccion", "memoria", "ejemplo")):
+        return (REG.buscar_memoria(pregunta), "Centro de Conocimiento", {})
+        
+    # Si no es ninguna de las anteriores, el flujo normal sigue
     from atrio_ia_101217.puente import responder_primero
     primera_respuesta = responder_primero(pregunta, C, memoria)
+    if primera_respuesta is not None:
+        return primera_respuesta
+    # ... (el resto del código original sigue abajo)
+
     if primera_respuesta is not None:
         return primera_respuesta
     q = core.normal(pregunta)
@@ -188,11 +236,106 @@ def responder_local(pregunta, C, memoria):
         if pea and ("generaron" in q or "cuales" in q) and previous:
             return core.conteo(db,[g["id"] for g in previous],True,C.ROOT),PEA,memoria
         old=consulta_local(pregunta,groups,C)
-        if old: return old[0],old[1],{}
+        if old: return _respuesta_3(old, "Consulta local ATRIO")
         return "No pude identificar el registro o la operación. Prueba con un apellido, el nombre del curso o «Mis PEA». Para una simulación puedes elegir el grupo y la fecha abajo.", "Asistente local",{}
 
 def listado(rows, header):
     return header+"\n\n"+"\n\n".join(f"{i}. {core.ficha(g)}" for i,g in enumerate(rows,1))
+
+# ---------------------------------------------------------------- saludos + Normateca
+_SALUDOS = {
+    "hola", "holi", "buen dia", "buenos dias", "buenas tardes", "buenas noches",
+    "que tal", "qué tal", "hey", "saludos", "buenas", "hola atrio", "hola asistente",
+}
+_IDENTIDAD = ("quien eres", "quién eres", "que puedes hacer", "qué puedes hacer",
+              "para que sirves", "para qué sirves", "ayuda", "que sabes hacer", "qué sabes hacer")
+
+_NORMA_CLAVES = (
+    "normativ", "dgcft", "normas de control", "control escolar", "disposicion", "disposición",
+    "fundamento", "articulo", "artículo", "lineamiento", "reglamento", "manual",
+    "que establece", "qué establece", "segun la norma", "según la norma", "oficial",
+    "certificacion", "certificación", "diploma", "constancia", "acreditacion", "acreditación",
+    "calificacion", "calificación", "inscripcion", "inscripción", "kardex", "folio",
+)
+
+
+def _es_saludo(texto: str) -> bool:
+    t = normalizar(texto).strip(" ¡!¿?.,")
+    if t in _SALUDOS:
+        return True
+    return len(t.split()) <= 3 and any(t.startswith(x) for x in ("hola", "buenos dias", "buenas tardes", "buenas noches", "que tal", "qué tal"))
+
+
+def _pide_normativa(texto: str) -> bool:
+    t = normalizar(texto)
+    return any(k in t for k in _NORMA_CLAVES)
+
+
+def responder_con_normateca(pregunta, C, contexto=None):
+    """Enruta primero fuentes explícitas y conserva siempre (respuesta, fuente, estado)."""
+    estado = dict(contexto or {})
+    if _es_saludo(pregunta):
+        return (
+            "¡Hola! Soy el Asistente de ATRIO, de la Jefatura de Capacitación del CECATI 31. "
+            "Puedo revisar programación, oferta educativa, inscripciones SISAE, PEA, pendientes y documentos históricos. "
+            "¿Qué necesitas revisar hoy?",
+            "Asistente ATRIO · conversación",
+            estado,
+        )
+
+    t = normalizar(pregunta)
+    if any(x in t for x in _IDENTIDAD):
+        return (
+            "Soy el Asistente de ATRIO. Consulto fuentes locales disponibles: programación, SISAE, PEA, "
+            "oferta educativa y documentos indexados. Indico cuando un dato no se puede verificar.",
+            "Asistente ATRIO · identidad",
+            estado,
+        )
+
+    if _pide_normativa(pregunta):
+        try:
+            import normateca as N
+            r = N.answer(pregunta, {}, k=5)
+            N.registrar_consulta(pregunta, r, "Asistente virtual · Normateca")
+            extra = "\n\n" + r["nota"] if r.get("nota") else ""
+            return r["answer"] + extra, "Normateca DGCFT · evidencia documental", dict(estado, normateca=True)
+        except Exception as exc:
+            print(f"[ATRIO Asistente] Normateca: {type(exc).__name__}: {exc}")
+            return (
+                f"No pude consultar la Normateca en este momento ({type(exc).__name__}). "
+                "Puedes abrir el módulo Normateca DGCFT para revisar la biblioteca directamente.",
+                "Normateca DGCFT · no disponible",
+                estado,
+            )
+
+    # Las fuentes concretas tienen prioridad sobre la búsqueda histórica genérica.
+    try:
+        import atrio_consultas_1012141 as REG
+        directa = REG.responder(pregunta, C, None)
+        if directa is not None:
+            return _respuesta_3(directa, "Consultas locales ATRIO", estado)
+    except Exception as exc:
+        print(f"[ATRIO Asistente] Fuentes locales: {type(exc).__name__}: {exc}")
+
+    # Búsqueda histórica secundaria: el retorno se normaliza a tres elementos.
+    try:
+        import indexador_conocimiento as IDX
+        contexto_historico = IDX.buscar_en_memoria(pregunta)
+    except Exception as exc:
+        print(f"[ATRIO Asistente] Índice documental: {type(exc).__name__}: {exc}")
+        contexto_historico = None
+    if contexto_historico:
+        return (
+            "Encontré información relevante en tus documentos del ciclo escolar:\n\n"
+            + str(contexto_historico)
+            + "\n\n¿Quieres que use este formato como referencia para preparar un nuevo documento?",
+            "Centro de Conocimiento Histórico",
+            dict(estado, historico=True),
+        )
+
+    return _respuesta_3(responder_local(pregunta, C, estado), "Asistente local ATRIO", estado)
+
+
 
 def panel(grupos,C):
     import streamlit as st
@@ -233,7 +376,7 @@ def panel(grupos,C):
         with st.chat_message(turn["role"]):
             st.markdown(turn["content"])
             if turn.get("source"): st.caption(turn["source"])
-    ask=st.chat_input("Pregunta por tus PEA, un docente o una fecha de término…",max_chars=2300) or ask
+    ask=st.chat_input("Pregunta por tus PEA, un docente, una fecha o la normativa DGCFT…",max_chars=2300) or ask
     if ask:
         try:
             if direct is not None:
@@ -241,10 +384,11 @@ def panel(grupos,C):
                     live=next((row for row in core.grupos(db) if row["id"]==direct),None)
                     answer=core.simulation(db,C,live,proposal) if live else "El grupo ya no está activo."
                 source,state=IMPACT,dict(ids=[direct])
-            else: answer,source,state=responder_local(ask,C,st.session_state.get("ai215_context",{}))
-        except (sqlite3.Error,OSError,ValueError,KeyError) as exc:
-            answer="No pude verificar la fuente local ("+type(exc).__name__+"). Ejecuta la comprobación del paquete para revisar la instalación."
-            source,state="Diagnóstico de lectura",{}
+            else: answer,source,state=responder_con_normateca(ask,C,st.session_state.get("ai215_context",{}))
+        except Exception as exc:
+            print(f"[ATRIO Asistente] Error de consulta: {type(exc).__name__}: {exc}")
+            answer="No pude completar la consulta local ("+type(exc).__name__+"). Revisa el mensaje técnico en la consola de ATRIO."
+            source,state="Diagnóstico del Asistente",{}
         st.session_state["ai215_context"]=state
         history.extend([dict(role="user",content=ask),dict(role="assistant",content=answer,source=source)])
         del history[:-24]

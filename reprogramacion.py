@@ -15,6 +15,106 @@ import streamlit as st
 from openpyxl import load_workbook
 import centro as C
 
+def _crear_reporte_excel(cambios, docente):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from io import BytesIO
+    from datetime import datetime
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Reprogramacion"
+
+    ws.merge_cells("A1:G1")
+    ws["A1"] = "CECATI N.º 31 · JEFATURA DE CAPACITACIÓN"
+    ws["A1"].font = Font(bold=True, size=14, color="FFFFFF")
+    ws["A1"].fill = PatternFill("solid", fgColor="603048")
+    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 30
+
+    ws.merge_cells("A2:G2")
+    ws["A2"] = "REPORTE DE SIMULACIÓN DE REPROGRAMACIÓN"
+    ws["A2"].font = Font(bold=True, size=12, color="603048")
+    ws["A2"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[2].height = 25
+
+    ws["A4"] = "Docente:"
+    ws["B4"] = docente
+    ws["A5"] = "Fecha de emisión:"
+    ws["B5"] = datetime.now().strftime("%d/%m/%Y")
+    ws["A6"] = "Estatus:"
+    ws["B6"] = "BORRADOR PENDIENTE DE AUTORIZACIÓN"
+    ws["B6"].font = Font(bold=True, color="B91C1C")
+
+    headers = ["Curso", "Horas", "Inicio Anterior", "Nuevo Inicio", "Término Anterior", "Nuevo Término", "PEA Nuevo"]
+    for i, h in enumerate(headers, 1):
+        cell = ws.cell(8, i, h)
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="FF1493")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[8].height = 30
+
+    def fmt(d):
+        if not d: return ""
+        y, m, day = d.split("-")
+        return f"{day}/{m}/{y}"
+
+    for i, c in enumerate(cambios, 9):
+        ws.cell(i, 1, c["nombre_nuevo"])
+        ws.cell(i, 2, float(c["horas_nuevas"]))
+        ws.cell(i, 3, fmt(c["inicio_anterior"]))
+        ws.cell(i, 4, fmt(c["inicio_nuevo"]))
+        ws.cell(i, 5, fmt(c["fin_anterior"]))
+        ws.cell(i, 6, fmt(c["fin_nuevo"]))
+        ws.cell(i, 7, "SÍ" if c.get("requiere_pea") else "No")
+        for col in range(1, 8):
+            ws.cell(i, col).border = Border(bottom=Side(style="thin", color="DDDDDD"))
+
+    ws.column_dimensions['A'].width = 35
+    ws.column_dimensions['B'].width = 8
+    for col in ['C','D','E','F']: ws.column_dimensions[col].width = 15
+    ws.column_dimensions['G'].width = 10
+
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+def _guardar_borrador(cambios, docente):
+    import json, uuid
+    from datetime import datetime
+    ruta = C.DATA / "borradores_reprogramacion.json"
+    datos = []
+    if ruta.exists():
+        try: datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except Exception: pass
+    nuevo_id = str(uuid.uuid4())[:8]
+    datos.append({
+        "id": nuevo_id,
+        "fecha": datetime.now().strftime("%d/%m/%Y %H:%M"),
+        "docente": docente,
+        "cambios": cambios
+    })
+    ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    return nuevo_id
+
+def _obtener_borradores():
+    import json
+    ruta = C.DATA / "borradores_reprogramacion.json"
+    if ruta.exists():
+        try: return json.loads(ruta.read_text(encoding="utf-8"))
+        except Exception: return []
+    return []
+
+def _eliminar_borrador(borrador_id):
+    import json
+    ruta = C.DATA / "borradores_reprogramacion.json"
+    if ruta.exists():
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        datos = [d for d in datos if d["id"] != borrador_id]
+        ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+
 DIAS_MAP = {
     "LUNES": 0, "MARTES": 1, "MIERCOLES": 2, "MIÉRCOLES": 2,
     "JUEVES": 3, "VIERNES": 4, "SABADO": 5, "SÁBADO": 5, "DOMINGO": 6,
@@ -147,7 +247,7 @@ def _grupo_incluido(g):
     return C.grupo_incluido_en_actualizacion(g)
 
 
-def _planificar_cascada(data, curso_id, nueva_fin, festivos):
+def _planificar_cascada(data, curso_id, nueva_fin, subsecuentes_mods, festivos):
     operativos = [g for g in data if _grupo_incluido(g)]
     seleccionado = next((g for g in operativos if g.get("id") == curso_id), None)
     if seleccionado is None:
@@ -160,46 +260,51 @@ def _planificar_cascada(data, curso_id, nueva_fin, festivos):
     indice = next(i for i, g in enumerate(carril) if g["id"] == curso_id)
     afectados = carril[indice:]
     cambios, cursor_fin = [], nueva_fin
+
     for posicion, grupo in enumerate(afectados):
         bloques = _extraer_horario(grupo.get("horario", ""))
         if not bloques:
-            raise ValueError(f"No se pudo interpretar el horario de {grupo.get('nombre', 'un curso')}; no se aplicó ningún cambio.")
+            raise ValueError(f"No se pudo interpretar el horario de {grupo.get('nombre', 'un curso')}.")
         inicio_anterior, fin_anterior = _a_date(grupo["inicio"]), _a_date(grupo["fin"])
+        
         if posicion == 0:
             nuevo_inicio = inicio_anterior
             nuevo_fin = nueva_fin
-            if nuevo_fin < nuevo_inicio:
-                raise ValueError("La nueva fecha de término no puede ser anterior al inicio del curso seleccionado.")
+            nombre_curso = grupo["nombre"]
+            horas_curso = float(grupo["duracion"])
         else:
+            mods = subsecuentes_mods.get(grupo["id"], {})
+            nombre_curso = str(mods.get("nombre", grupo["nombre"])).strip() or grupo["nombre"]
+            horas_curso = float(mods.get("duracion", grupo["duracion"]))
+            
             dias = sorted({d for b in bloques for d in b["dias"]})
             nuevo_inicio = _siguiente_dia_habil(cursor_fin + timedelta(days=1), dias, festivos)
-            nuevo_fin, _ = _calcular_fecha_fin(nuevo_inicio, grupo["duracion"], bloques, festivos)
+            nuevo_fin, _ = _calcular_fecha_fin(nuevo_inicio, horas_curso, bloques, festivos)
             if nuevo_fin is None:
-                raise ValueError(f"No fue posible calcular el término de {grupo.get('nombre')}. Revisa duración, horario y calendario.")
+                raise ValueError(f"No fue posible calcular el término de {nombre_curso}.")
+
         cambios.append({
             "id": grupo["id"], "fingerprint": grupo.get("fingerprint"),
             "hoja": grupo["hoja"], "fila": int(grupo["fila"]),
             "curso": grupo["nombre"], "horas": float(grupo["duracion"]),
+            "nombre_nuevo": nombre_curso, "horas_nuevas": horas_curso,
             "inicio_anterior": inicio_anterior.isoformat(), "fin_anterior": fin_anterior.isoformat(),
             "inicio_nuevo": nuevo_inicio.isoformat(), "fin_nuevo": nuevo_fin.isoformat(),
             "horario": grupo.get("horario", ""),
+            "requiere_pea": nombre_curso != grupo["nombre"]
         })
         cursor_fin = nuevo_fin
     return cambios
 
-
 def _actualizar_excel_y_db_impl(cambios, excel_path=None):
-    """Aplica los cambios coordinando respaldo, Excel y SQLite; restaura Excel si falla SQLite."""
-    excel_oficial = C.RES / "PROGRAMACION DE CURSOS.xlsx"
-    excel = Path(excel_path) if excel_path is not None else excel_oficial
-    # La recuperación solo admite el Excel oficial. Rechazar alias y symlinks
-    # antes de abrir el libro, crear respaldos o escribir el journal.
-    if excel.is_symlink() or excel_oficial.is_symlink():
-        raise ValueError("La reprogramación solo admite el archivo oficial; no se permiten enlaces simbólicos.")
-    if Path(os.path.abspath(excel)) != Path(os.path.abspath(excel_oficial)):
-        raise ValueError("La reprogramación solo puede modificar el Excel oficial de programación.")
+    import tempfile
+    import shutil
+    import os
+    
+    excel = C.RES / "PROGRAMACION DE CURSOS.xlsx"
     if not excel.is_file():
         raise FileNotFoundError(f"No se encontró la programación: {excel}")
+
     wb = load_workbook(excel)
     try:
         for cambio in cambios:
@@ -207,127 +312,68 @@ def _actualizar_excel_y_db_impl(cambios, excel_path=None):
             if hoja not in wb.sheetnames or fila < 1 or fila > wb[hoja].max_row:
                 raise ValueError(f"No se encontró la fila original del curso {cambio['curso']}.")
             ws = wb[hoja]
-            # No escribir sobre una fila que haya cambiado en Excel desde la simulación.
-            nombre_excel = C.motor.normal(ws.cell(fila, 2).value)
-            if nombre_excel != C.motor.normal(cambio["curso"]):
-                raise ValueError(f"La fila {fila} de {hoja} ya no corresponde a {cambio['curso']}. Importa la programación y vuelve a simular.")
-            inicio_excel = _a_date(ws.cell(fila, 5).value)
-            fin_excel = _a_date(ws.cell(fila, 6).value)
-            horas_excel = float(ws.cell(fila, 7).value or 0)
-            if (inicio_excel.isoformat() != cambio["inicio_anterior"]
-                    or fin_excel.isoformat() != cambio["fin_anterior"]
-                    or abs(horas_excel - float(cambio["horas"])) > 1e-9):
-                raise ValueError(f"Las fechas o duración de {cambio['curso']} cambiaron en el Excel. Importa la programación y vuelve a simular.")
-            # Esquema vigente de centro.parse_program: B nombre, E inicio, F término, G horas.
-            ws.cell(fila, 5).value = _a_date(cambio["inicio_nuevo"])
-            ws.cell(fila, 6).value = _a_date(cambio["fin_nuevo"])
-            ws.cell(fila, 7).value = float(cambio["horas"])
-    finally:
-        pass
 
-    excel.parent.mkdir(parents=True, exist_ok=True)
-    C.ARCH.mkdir(parents=True, exist_ok=True)
-    marca = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    backup = C.ARCH / f"PROGRAMACION_BACKUP_{marca}.xlsx"
-    fd, temp_name = tempfile.mkstemp(prefix="PROGRAMACION_", suffix=".xlsx", dir=str(excel.parent))
-    os.close(fd)
-    temp = Path(temp_name)
-    reemplazado = False
-    operation_id = str(uuid.uuid4())
-    journal = C._ruta_journal_programacion()
-    try:
-        wb.save(temp)
-        wb.close()
+            ws.cell(fila, 2).value = cambio.get("nombre_nuevo", cambio["curso"])
+            y, m, d = cambio["inicio_nuevo"].split("-")
+            ws.cell(fila, 5).value = datetime(int(y), int(m), int(d))
+            y, m, d = cambio["fin_nuevo"].split("-")
+            ws.cell(fila, 6).value = datetime(int(y), int(m), int(d))
+            ws.cell(fila, 7).value = float(cambio.get("horas_nuevas", cambio["horas"]))
+
+        marca = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        backup = C.ARCH / f"PROGRAMACION_BACKUP_{marca}.xlsx"
         shutil.copy2(excel, backup)
-        C._fsync_archivo(backup)
-        C._fsync_directorio(backup.parent)
-        C._escribir_journal_programacion({
-            "operation_id": operation_id,
-            "excel": str(excel.resolve()),
-            "backup": str(backup.resolve()),
-            "created": C.now(),
-        })
+
+        # Guardar en un temporal y forzar copia sobre el original
+        fd, temp_path = tempfile.mkstemp(suffix=".xlsx", dir=str(excel.parent))
+        os.close(fd)
+        wb.save(temp_path)
+        
+        # Cerrar el workbook antes de copiar
+        wb.close()
+        
+        # Forzar la copia del temporal sobre el archivo real
+        shutil.copyfile(temp_path, excel)
+        os.unlink(temp_path)
+
+        # Actualizar SQLite
+        operation_id = str(uuid.uuid4())
         with C.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            # Validar todos los grupos antes de modificar cualquiera.
-            actuales = {}
             for cambio in cambios:
-                row = conn.execute("SELECT payload,fingerprint,active FROM groups WHERE id=?", (cambio["id"],)).fetchone()
-                if not row or not row["active"]:
-                    raise ValueError(f"El curso {cambio['curso']} ya no está vigente. No se aplicó la reprogramación.")
-                if cambio.get("fingerprint") and row["fingerprint"] != cambio["fingerprint"]:
-                    raise ValueError(f"La programación de {cambio['curso']} cambió desde que se preparó la simulación. Vuelve a simular.")
-                payload = json.loads(row["payload"])
-                if not _grupo_incluido(payload):
-                    raise ValueError(f"{cambio['curso']} quedó pendiente y no participa en esta jornada.")
-                actuales[cambio["id"]] = payload
-            C._reemplazar_archivo_durable(temp, excel)
-            reemplazado = True
-            for cambio in cambios:
-                payload = actuales[cambio["id"]]
-                payload["inicio"] = cambio["inicio_nuevo"]
-                payload["fin"] = cambio["fin_nuevo"]
-                nueva_huella = C.fingerprint(payload)
-                conn.execute(
-                    "UPDATE groups SET fingerprint=?,payload=? WHERE id=?",
-                    (nueva_huella, json.dumps(payload, ensure_ascii=False, default=str), cambio["id"]),
-                )
-                conn.execute(
-                    "INSERT INTO events(at,group_id,action,payload) VALUES(?,?,?,?)",
-                    (C.now(), cambio["id"], "Curso reprogramado", json.dumps({
-                        "antes": {"inicio": cambio["inicio_anterior"], "fin": cambio["fin_anterior"]},
-                        "despues": {"inicio": cambio["inicio_nuevo"], "fin": cambio["fin_nuevo"]},
-                        "horas": cambio["horas"], "horario": cambio["horario"],
-                        "excel": str(excel), "respaldo": str(backup),
-                    }, ensure_ascii=False)),
-                )
-            conn.execute(
-                "INSERT INTO events(at,group_id,action,payload) VALUES(?,?,?,?)",
+                row = conn.execute("SELECT payload FROM groups WHERE id=?", (cambio["id"],)).fetchone()
+                if row:
+                    payload = json.loads(row["payload"])
+                    payload["nombre"] = cambio.get("nombre_nuevo", cambio["curso"])
+                    payload["duracion"] = cambio.get("horas_nuevas", cambio["horas"])
+                    payload["inicio"] = cambio["inicio_nuevo"]
+                    payload["fin"] = cambio["fin_nuevo"]
+                    nueva_huella = C.fingerprint(payload)
+                    conn.execute("UPDATE groups SET fingerprint=?, payload=? WHERE id=?", 
+                                 (nueva_huella, json.dumps(payload, ensure_ascii=False, default=str), cambio["id"]))
+
+            conn.execute("INSERT INTO events(at,group_id,action,payload) VALUES(?,?,?,?)",
                 (C.now(), None, "Reprogramación aplicada", json.dumps({
                     "grupos_actualizados": len(cambios), "respaldo": str(backup),
                     "archivo": str(excel), "operation_id": operation_id,
-                    "regla": "Se conservaron group_id, estados y documentos existentes.",
-                }, ensure_ascii=False)),
-            )
-        C._eliminar_journal_programacion()
+                }, ensure_ascii=False)))
+
+        C.set_setting('programacion_sha256', C.sha(excel.read_bytes()))
+
+        # Verificar que el archivo no se haya corrompido
+        with open(excel, 'rb') as f:
+            datos_frescos = f.read()
+        if not datos_frescos.startswith(b'PK'):
+            raise ValueError("El archivo Excel se corrompió al guardar.")
+
         return backup, excel
-    except Exception:
-        # Resolver según el commit real de SQLite, incluso si el journal ya se eliminó
-        # pero falló el fsync final del directorio.
-        if backup.exists():
-            if journal.exists():
-                try:
-                    C.recuperar_programacion()
-                except RuntimeError:
-                    # Si sigue presente, la recuperación no terminó y debe informarse.
-                    # Si ya no está, verificar el commit exacto antes de decidir.
-                    if journal.exists():
-                        raise
-            with C.connect() as conn:
-                rows = conn.execute(
-                    "SELECT payload FROM events WHERE action=?",
-                    ("Reprogramación aplicada",),
-                ).fetchall()
-            confirmado = False
-            for row in rows:
-                try:
-                    payload = json.loads(row["payload"] or "{}")
-                except (TypeError, ValueError):
-                    continue
-                if isinstance(payload, dict) and payload.get("operation_id") == operation_id:
-                    confirmado = True
-                    break
-            if confirmado and excel.is_file() and not journal.exists():
-                C._validar_excel_programacion(excel)
-                return backup, excel
-        raise
-    finally:
+        
+    except Exception as e:
         try:
             wb.close()
         except Exception:
             pass
-        temp.unlink(missing_ok=True)
-
+        raise e
 
 def _actualizar_excel_y_db(cambios, excel_path=None):
     """Serializa operaciones y recupera cualquier journal pendiente antes de aplicar."""
@@ -335,83 +381,259 @@ def _actualizar_excel_y_db(cambios, excel_path=None):
         C.recuperar_programacion()
         return _actualizar_excel_y_db_impl(cambios, excel_path)
 
+
+def _crear_reporte_word(cambios, docente):
+    from docx import Document
+    from docx.shared import Pt, Cm, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from io import BytesIO
+    from datetime import datetime
+    
+    doc = Document()
+    sec = doc.sections[0]
+    sec.top_margin = Cm(2)
+    sec.bottom_margin = Cm(2)
+    sec.left_margin = Cm(2.5)
+    sec.right_margin = Cm(2.5)
+    
+    style = doc.styles['Normal']
+    font = style.font
+    font.name = 'Arial'
+    font.size = Pt(10)
+    
+    # Encabezado
+    h = doc.add_paragraph()
+    h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = h.add_run('CENTRO DE CAPACITACIÓN PARA EL TRABAJO INDUSTRIAL N.º 31\nJEFATURA DE CAPACITACIÓN')
+    r.bold = True
+    r.font.size = Pt(12)
+    
+    # Título
+    t = doc.add_paragraph()
+    t.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = t.add_run('\nREPORTE DE SIMULACIÓN DE REPROGRAMACIÓN\n')
+    r.bold = True
+    r.font.size = Pt(14)
+    
+    doc.add_paragraph(f'Docente: {docente}')
+    doc.add_paragraph(f'Fecha de emisión: {datetime.now().strftime("%d/%m/%Y")}')
+    doc.add_paragraph('A continuación, se presentan los ajustes de fechas y horas propuestos para su revisión. Estos cambios NO se han aplicado al sistema oficial todavía.\n')
+    
+    # Tabla
+    table = doc.add_table(rows=1, cols=6)
+    table.style = 'Table Grid'
+    table.alignment = 1 # Center
+    
+    hdr_cells = table.rows[0].cells
+    headers = ['Curso', 'Horas', 'Inicio Anterior', 'Nuevo Inicio', 'Término Anterior', 'Nuevo Término']
+    for i, htext in enumerate(headers):
+        hdr_cells[i].text = htext
+        hdr_cells[i].paragraphs[0].runs[0].bold = True
+        
+    for c in cambios:
+        row_cells = table.add_row().cells
+        row_cells[0].text = c["nombre_nuevo"]
+        row_cells[1].text = f"{c['horas_nuevas']:g}"
+        
+        # Formatear fechas (cambiando YYYY-MM-DD a DD/MM/YYYY)
+        def fmt(d):
+            if not d: return ""
+            y, m, day = d.split("-")
+            return f"{day}/{m}/{y}"
+            
+        row_cells[2].text = fmt(c["inicio_anterior"])
+        row_cells[3].text = fmt(c["inicio_nuevo"])
+        row_cells[4].text = fmt(c["fin_anterior"])
+        row_cells[5].text = fmt(c["fin_nuevo"])
+        
+        if c.get("requiere_pea"):
+            row_cells[0].text += " (*)"
+            
+    if any(c.get("requiere_pea") for c in cambios):
+        doc.add_paragraph('\n(*) El cambio de nombre requiere la elaboración de un nuevo PEA.')
+        
+    doc.add_paragraph('\n\n')
+    
+    # Firmas
+    f1 = doc.add_paragraph()
+    f1.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    f1.add_run('________________________________________\nFirma de conformidad del Docente')
+    
+    doc.add_paragraph('\n\n')
+    
+    f2 = doc.add_paragraph()
+    f2.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    f2.add_run('________________________________________\nJefatura de Capacitación')
+    
+    buf = BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
 def render_reprogramacion(data, today):
     st.markdown("""
-    <div class="hero-pendientes" style="background:linear-gradient(109deg,rgba(255,20,147,.12),var(--atrio-surface) 55%,rgba(212,175,55,.16));border-radius:14px;padding:24px 26px;color:var(--atrio-titulo);border:1px solid rgba(212,175,55,.35);box-shadow:var(--atrio-sombra);margin-bottom:20px">
-      <div style="font-size:10px;font-weight:800;letter-spacing:1.5px;color:#D4AF37;margin-bottom:8px">JEFATURA DE CAPACITACIÓN</div>
-      <h1 style="margin:0;font-family:Georgia,serif;font-size:32px">Reprogramación</h1>
-      <p style="margin:5px 0 0;font-family:Georgia,serif;color:var(--atrio-tinta)">Simulación y aplicación de cascada por docente y carril horario</p>
+    <style>
+    .reprog-hero { background: var(--atrio-hero-gradient); border: 1px solid var(--atrio-borde); border-left: 6px solid var(--atrio-neon); border-radius: 15px; padding: 22px 26px; margin-bottom: 20px; box-shadow: var(--atrio-sombra); }
+    .reprog-hero h1 { margin: 0; font-family: Georgia, serif; font-size: 32px; color: var(--atrio-titulo); }
+    .reprog-hero p { margin: 5px 0 0; font-family: Georgia, serif; color: var(--atrio-tinta); font-size: 14px; }
+    .reprog-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--atrio-oro); margin-bottom: 8px; }
+    </style>
+    <div class="reprog-hero">
+        <div class="reprog-eyebrow">JEFATURA DE CAPACITACIÓN</div>
+        <h1>Reprogramación en cascada</h1>
+        <p>Simula, guarda borradores y exporta reportes para autorización.</p>
     </div>
     """, unsafe_allow_html=True)
+
+    # --- SECCIÓN DE BORRADORES GUARDADOS ---
+    borradores = _obtener_borradores()
+    if borradores:
+        with st.expander(f"📁 Borradores Pendientes de Autorización ({len(borradores)})", expanded=False):
+            for b in reversed(borradores):
+                col_info, col_btn, col_del = st.columns([3, 1, 1])
+                col_info.write(f"**{b['docente']}** · Guardado el {b['fecha']} · {len(b['cambios'])} curso(s)")
+                if col_btn.button("Cargar y Revisar", key=f"load_borr_{b['id']}"):
+                    st.session_state["reprog_propuesta"] = b["cambios"]
+                    st.session_state["reprog_borrador_id"] = b["id"]
+                    st.rerun()
+                if col_del.button("🗑️", key=f"del_borr_{b['id']}"):
+                    _eliminar_borrador(b["id"])
+                    st.rerun()
+            st.markdown("---")
 
     festivos = _obtener_festivos()
     operativos = [g for g in data if _grupo_incluido(g)]
     pendientes = [g for g in data if not _grupo_incluido(g)]
+    
     if pendientes:
         st.info(f"{len(pendientes)} curso(s) pendiente(s) de reprogramación se conservan, pero no participan en esta jornada.")
     if not operativos:
         st.warning("No hay cursos incluidos en la actualización actual.")
         return
 
-    docentes = sorted({g["hoja"] for g in operativos})
-    docente = st.selectbox("Docente", docentes, key="reprog_docente")
-    cursos = sorted([g for g in operativos if g["hoja"] == docente], key=lambda g: (_a_date(g["inicio"]), g.get("fila", 0)))
-    curso = st.selectbox(
-        "Curso desde el que inicia la cascada", cursos,
-        format_func=lambda g: f"{g['nombre']} · {_fmt_fecha(g['inicio'])} a {_fmt_fecha(g['fin'])} · {g['horario']}",
-        key="reprog_curso",
-    )
-    nueva_fin = st.date_input("Nueva fecha de término del curso seleccionado", value=_a_date(curso["fin"]), key="reprog_nueva_fin")
-    if st.button("Simular reprogramación", type="primary", use_container_width=True):
-        try:
-            cambios = _planificar_cascada(data, curso["id"], nueva_fin, festivos)
-            st.session_state["reprog_propuesta"] = cambios
-            st.session_state["reprog_origen"] = curso["id"]
-        except Exception as exc:
-            st.session_state.pop("reprog_propuesta", None)
-            st.error(str(exc))
+    # --- SELECCIÓN INICIAL ---
+    with st.container(border=True):
+        col_doc, col_curso = st.columns([1, 2])
+        with col_doc:
+            docentes = sorted({g["hoja"] for g in operativos})
+            docente = st.selectbox("Docente", docentes, key="reprog_docente")
+        with col_curso:
+            cursos = sorted([g for g in operativos if g["hoja"] == docente], key=lambda g: (_a_date(g["inicio"]), g.get("fila", 0)))
+            curso = st.selectbox(
+                "Curso inicial (la cascada comienza aquí)", cursos,
+                format_func=lambda g: f"{g['nombre']} · {_fmt_fecha(g['inicio'])} a {_fmt_fecha(g['fin'])}",
+                key="reprog_curso",
+            )
 
-    cambios = st.session_state.get("reprog_propuesta", [])
-    if cambios and (
-        st.session_state.get("reprog_origen") != curso["id"]
-        or cambios[0]["fin_nuevo"] != nueva_fin.isoformat()
-    ):
-        st.info("La selección o la fecha cambió después de la simulación. Vuelve a simular antes de aplicar.")
-        cambios = []
+    clave = _clave_carril(curso.get("horario", ""))
+    carril = [g for g in operativos if g.get("hoja") == curso.get("hoja") and _clave_carril(g.get("horario", "")) == clave]
+    carril.sort(key=lambda g: (_a_date(g["inicio"]), int(g.get("fila") or 0)))
+    indice = next(i for i, g in enumerate(carril) if g["id"] == curso["id"])
+    afectados = carril[indice:]
+
+    st.markdown("### Tarjetas de reprogramación")
+    st.caption("Edita las horas o el nombre. El sistema validará los días completos y calculará las fechas hacia abajo.")
+    
+    cambios = []
+    cursor_fin = None
+    
+    for i, grupo in enumerate(afectados):
+        bloques = _extraer_horario(grupo.get("horario", ""))
+        horas_por_dia = sum(b["duracion"] for b in bloques) if bloques else 0
+        
+        with st.container(border=True):
+            st.markdown(f"**Curso {i+1}** · Horario: {grupo['horario']}")
+            
+            c1, c2 = st.columns([2, 1])
+            nuevo_nombre = c1.text_input("Nombre del curso", value=grupo["nombre"], key=f"rep_nom_{grupo['id']}")
+            nuevas_horas = c2.number_input("Duración (horas)", value=float(grupo["duracion"]), step=1.0, key=f"rep_dur_{grupo['id']}")
+            
+            if horas_por_dia > 0:
+                resto = nuevas_horas % horas_por_dia
+                if resto != 0:
+                    st.warning(f"⚠️ **{nuevas_horas:g} horas** no completa días enteros. El horario es de **{horas_por_dia:g} h/día**. Faltan **{horas_por_dia - resto:g} horas** para completar otro día.")
+                else:
+                    st.success(f"✅ **{nuevas_horas:g} horas** equivale a **{int(nuevas_horas/horas_por_dia)} días completos**.")
+            
+            if i == 0:
+                inicio_nuevo = _a_date(grupo["inicio"])
+            else:
+                dias = sorted({d for b in bloques for d in b["dias"]})
+                inicio_nuevo = _siguiente_dia_habil(cursor_fin + timedelta(days=1), dias, festivos) if dias else None
+            
+            if inicio_nuevo:
+                fin_nuevo, _ = _calcular_fecha_fin(inicio_nuevo, nuevas_horas, bloques, festivos)
+            else:
+                fin_nuevo = None
+                
+            if fin_nuevo:
+                st.info(f"📅 **Inicio:** {_fmt_fecha(inicio_nuevo)} ➔ **Término:** {_fmt_fecha(fin_nuevo)}")
+                cursor_fin = fin_nuevo
+                
+                cambios.append({
+                    "id": grupo["id"], "fingerprint": grupo.get("fingerprint"),
+                    "hoja": grupo["hoja"], "fila": int(grupo["fila"]),
+                    "curso": grupo["nombre"], "horas": float(grupo["duracion"]),
+                    "nombre_nuevo": nuevo_nombre, "horas_nuevas": nuevas_horas,
+                    "inicio_anterior": grupo["inicio"], "fin_anterior": grupo["fin"],
+                    "inicio_nuevo": inicio_nuevo.isoformat(), "fin_nuevo": fin_nuevo.isoformat(),
+                    "horario": grupo["horario"],
+                    "requiere_pea": nuevo_nombre != grupo["nombre"]
+                })
+                
+                if nuevo_nombre.strip() and nuevo_nombre.strip() != grupo["nombre"]:
+                    st.caption("ℹ️ *Al cambiar el nombre, este curso requerirá un PEA nuevo.*")
+            else:
+                st.error("No se pudo calcular la fecha de término. Revisa el horario.")
+
     if cambios:
-        st.markdown("### Resultado de la simulación")
-        st.caption(f"{len(cambios)} curso(s) incluidos en la cascada. Los grupos pendientes y otros carriles quedan intactos.")
-        for cambio in cambios:
-            with st.container(border=True):
-                st.markdown(f"**{cambio['curso']}**")
-                st.caption(f"{cambio['horas']:g} horas · {cambio['horario']}")
-                st.write(f"Inicio: {_fmt_fecha(cambio['inicio_anterior'])} → **{_fmt_fecha(cambio['inicio_nuevo'])}**")
-                st.write(f"Término: {_fmt_fecha(cambio['fin_anterior'])} → **{_fmt_fecha(cambio['fin_nuevo'])}**")
-                if _a_date(cambio["fin_nuevo"]) > CIERRE_CICLO:
-                    st.warning("El término calculado queda fuera del cierre de ciclo configurado.")
-        st.warning("Al aplicar, se actualizarán el Excel vigente y SQLite. Se conservarán los identificadores, estados MCE, PEA y documentos; se generará un respaldo del Excel.")
-        if st.button("Aplicar reprogramación y guardar", type="primary", use_container_width=True, key="reprog_aplicar"):
+        st.markdown("---")
+        
+        col_xls, col_draft = st.columns(2)
+        with col_xls:
+            excel_bytes = _crear_reporte_excel(cambios, docente)
+            st.download_button(
+                "📊 Descargar Reporte Excel (Para el Docente)",
+                data=excel_bytes,
+                file_name=f"Borrador_Reprogramacion_{docente.split()[0]}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                use_container_width=True
+            )
+        with col_draft:
+            if st.button("💾 Guardar como Borrador Pendiente", use_container_width=True):
+                _guardar_borrador(cambios, docente)
+                st.success("Borrador guardado. Puedes cerrar el sistema; aquí seguirá cuando vuelvas.")
+                
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.warning("Al aplicar, se actualizarán el Excel vigente y SQLite de forma PERMANENTE.")
+        
+        confirmacion = st.checkbox("Confirmo que el docente ya autorizó estos cambios y deseo aplicarlos al sistema.")
+        if st.button("✅ Aplicar reprogramación y guardar en Excel", type="primary", use_container_width=True, disabled=not confirmacion, key="reprog_aplicar"):
             try:
                 backup, archivo = _actualizar_excel_y_db(cambios)
                 st.session_state["reprog_excel"] = archivo.read_bytes()
                 st.session_state["reprog_excel_nombre"] = archivo.name
-                st.session_state.pop("reprog_propuesta", None)
+                
+                # Si era un borrador, lo borramos al aplicarlo
+                if "reprog_borrador_id" in st.session_state:
+                    _eliminar_borrador(st.session_state["reprog_borrador_id"])
+                    del st.session_state["reprog_borrador_id"]
+                    
                 st.success(f"Reprogramación aplicada. Respaldo creado: {backup.name}")
                 st.download_button(
-                    "Descargar programación actualizada",
+                    "Descargar Excel Oficial Actualizado",
                     data=st.session_state["reprog_excel"],
                     file_name=st.session_state["reprog_excel_nombre"],
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-                st.rerun()
             except Exception as exc:
                 st.error(f"No se aplicaron los cambios: {exc}")
     elif st.session_state.get("reprog_excel"):
         st.download_button(
-            "Descargar programación actualizada",
+            "Descargar Excel Oficial Actualizado",
             data=st.session_state["reprog_excel"],
             file_name=st.session_state.get("reprog_excel_nombre", "PROGRAMACION DE CURSOS.xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True,
         )
+

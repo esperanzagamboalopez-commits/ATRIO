@@ -1,0 +1,6 @@
+TRASLADO LOCAL ATRIO - 09/11/2026
+Contiene datos, recursos institucionales, salidas, históricos,
+versiones y una copia consistente de atrio.sqlite3.
+La base original de Cloud Shell no fue modificada.
+Se excluyeron archivos *.lock de ejecución.
+Pendiente por localizar: ACM_Asistencia_Plantilla.xlsx.
