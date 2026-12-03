@@ -226,6 +226,30 @@ def _poll_job(g):
         _job_auto_notice(g)
     _status()
 
+def _checks_wizard(contenido,duracion):
+ """Verificaciones REALES del contenido guardado (Fase 1, N11).
+ Antes el cuadro de Control de calidad mostraba tres ✓ fijos sin
+ calcular nada; ahora cada regla se calcula del contenido y dice OK o
+ REVISAR con el dato. La validación definitiva la hace C.generate()
+ con qa_v7 al generar; el resumen de horas ya lo muestra
+ _display_hora_summary en la columna izquierda."""
+ unidades=contenido.get('unidades',[]) if isinstance(contenido,dict) else []
+ apertura=2 if duracion>=40 else 1
+ med=sum(float(u.get('mediacion_horas',0) or 0) for u in unidades)+2*apertura
+ prac=sum(float(u.get('practica_horas',0) or 0) for u in unidades)
+ horas_ok=abs(med+prac-duracion)<=0.01 and abs(med-0.2*duracion)<=0.01 and abs(prac-0.8*duracion)<=0.01
+ refs=contenido.get('referencias',{}) if isinstance(contenido,dict) else {}
+ n_refs=sum(len(v) for v in refs.values() if isinstance(v,list)) if isinstance(refs,dict) else 0
+ rec=contenido.get('recursos',{}) if isinstance(contenido,dict) else {}
+ n_rec=sum(1 for v in rec.values() if str(v or '').strip()) if isinstance(rec,dict) else 0
+ try:
+  n_tablas=C.motor.comprobar_plantilla(C.RES);formato_ok=n_tablas==28;formato_txt=f'{n_tablas} tablas'
+ except Exception as exc:formato_ok=False;formato_txt='Error: '+str(exc)[:80]
+ return [('Formato institucional','OK' if formato_ok else 'REVISAR',formato_txt),
+         ('Horas 20/80','OK' if horas_ok else 'REVISAR',f'{med:g} mediación / {prac:g} práctica de {duracion:g} h'),
+         ('Referencias','OK' if n_refs>=1 else 'REVISAR',f'{n_refs} referencia(s) en el contenido'),
+         ('Recursos','OK' if n_rec>=5 else 'REVISAR',f'{n_rec} rubro(s) con contenido')]
+
 def content(g):
     st.markdown('<div class="p112"><div class="ptitle">Contenido académico</div><p class="tiny">Elaboración según los prompts establecidos con Tema 1 y Tema 2. El revisor de documentos existentes se encuentra en otra hoja.</p></div>',unsafe_allow_html=True)
     previous=_previous_artifacts(g)
@@ -247,11 +271,12 @@ def content(g):
             if acad:
                 _display_hora_summary(acad,g['duracion'])
             _show_content(acad)
+            part=st.number_input('Participantes previstos (PEA)',min_value=1,max_value=60,value=10,step=1,help='Número de alumnos del grupo. El formato institucional usa 10 por defecto; cámbialo si el grupo tiene otra cantidad.',key='p112_part')
             if not acad:
                 c=st.columns(2)
                 if c[0].button('Generar contenido y Word',type='primary',key='p112_make'):
                     try:
-                        job=J.start(g,10,st.session_state.get('p112_jsondata'))
+                        job=J.start(g,part,st.session_state.get('p112_jsondata'))
                         st.session_state['p112_job']=job
                         st.rerun()
                     except Exception as exc:st.error('No se pudo iniciar la generación: '+str(exc))
@@ -264,16 +289,17 @@ def content(g):
                         except Exception as exc:st.error('JSON inválido: '+str(exc))
             else:
                 if st.button('Solicitar un nuevo borrador',key='p112_regenerate'):
-                    try:st.session_state['p112_job']=J.start(g,10,None);st.rerun()
+                    try:st.session_state['p112_job']=J.start(g,part,None);st.rerun()
                     except Exception as exc:st.error(str(exc))
         _poll_job(g)
     with right:
         with st.container(border=True):
             st.markdown('**Control de calidad**')
             if acad:
-                st.caption('El motor original ya validó el esquema académico y guardó la copia Word.')
-                for name in ('Duración oficial','Validación académica del motor','Plantilla institucional'):
-                    st.markdown('<div class="p112"><div class="item"><span class="ok">✓</span> '+esc(name)+'</div></div>',unsafe_allow_html=True)
+                st.caption('Verificaciones calculadas del contenido guardado (no son marcas fijas).')
+                for name,estado,detalle in _checks_wizard(acad,float(g.get('duracion') or 0)):
+                    if estado=='OK':st.markdown('<div class="p112"><div class="item"><span class="ok">✓</span> '+esc(name)+' · '+esc(detalle)+'</div></div>',unsafe_allow_html=True)
+                    else:st.markdown('<div class="p112"><div class="item"><span class="warn">⚠</span> '+esc(name)+' · '+esc(detalle)+'</div></div>',unsafe_allow_html=True)
                 st.caption('El texto y las evidencias pueden revisarse antes de entregar el PEA; no constituye autorización.')
             else:
                 st.caption('Se comprobarán horas, contenido didáctico y estructura antes de guardar el documento.')

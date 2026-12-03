@@ -15,7 +15,11 @@ CERRADOS_CALENDARIO = {"completada", "completado", "cancelado", "eliminado"}
 CERRADO_CREDENCIALES = {"entrega documentada", "entregadas"}
 CERRADO_ACREDITACION = {"resultados capturados"}
 TIPOS_PEA = {"extension", "extensión", "repositorio"}
-ESTADOS_PEA_LISTO = {"generado", "revisado", "aprobado", "validado"}
+# Fase 1 (N7): catálogo canónico de estados del documento (ver centro.ESTADOS_DOC).
+# "aprobado" y "validado" se eliminan: no existen en ningún otro vocabulario
+# (ni en el selector HTML ni en la base) y nunca se guardan. Un PEA está
+# listo para subir cuando su documento está Generado o Revisado.
+ESTADOS_PEA_LISTO = {"generado", "revisado"}
 ESTADOS_ACREDITACION_EN_CURSO = {
     "por imprimir", "por entregar", "entregada al docente",
     "recibida del docente", "revisada",

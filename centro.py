@@ -424,11 +424,26 @@ def profiles():
    vals=list(row)+[None]*max(0,10-len(row))
    out[motor.normal(row[1])]=dict(id=vals[0],nombre=vals[1],curp=vals[2],correo=vals[3],telefono=vals[4],tipo=vals[5],firma=vals[6],autorizada=vals[7],observaciones=vals[8],especialidad=vals[9])
  w.close();return out
+# Catálogo canónico de estados (Fase 1, N7). Una sola lista válida para
+# Python (centro.py), el selector HTML (hoja3.html) y motor_pendientes.py.
+# 'Autorizado' es SOLO estado MCE, nunca estado del documento.
+ESTADOS_DOC=('Sin verificar','Sin PEA','Borrador','Generado','En revisión','Revisado','Requiere actualización','No aplica')
+ESTADOS_MCE=('Sin verificar','No subido','Subido','En autorización','Observado','Autorizado')
+ESTADOS_MCE_REGULAR=('Sin verificar','Sin alta','Alta registrada')
+
+def _validar_estado(doc,mce):
+ """Rechaza estados fuera del catálogo canónico (Fase 1, N7)."""
+ doc=str(doc or '').strip();mce=str(mce or '').strip()
+ if doc not in ESTADOS_DOC:raise ValueError('Estado del documento no válido: '+repr(doc)+'. Usa solo los del catálogo.')
+ if mce not in ESTADOS_MCE and mce not in ESTADOS_MCE_REGULAR:raise ValueError('Estado MCE no válido: '+repr(mce)+'. Usa solo los del catálogo.')
+ return doc,mce
+
 def status(uid):
  with connect() as c:r=c.execute('SELECT * FROM status WHERE group_id=?',(uid,)).fetchone()
  return dict(r) if r else dict(doc='Sin verificar',mce='Sin verificar',note='')
 
 def update_status(uid,doc,mce,note):
+ doc,mce=_validar_estado(doc,mce)
  before=status(uid)
  with connect() as c:c.execute('INSERT OR REPLACE INTO status VALUES(?,?,?,?)',(uid,doc,mce,note))
  event(uid,'Estado actualizado',{'antes':before,'doc':doc,'mce':mce,'nota':note})
