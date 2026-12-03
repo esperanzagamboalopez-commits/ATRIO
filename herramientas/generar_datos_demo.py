@@ -13,14 +13,28 @@ from openpyxl import Workbook
 
 import sys, os
 ROOT = Path(__file__).resolve().parent.parent
-# Permite generar el conjunto demo en una carpeta aislada (p. ej. datos_demo)
-# sin tocar la carpeta de datos reales.
+# Paso 0 (seguridad): la demo NUNCA debe escribir en la carpeta de datos
+# reales. Antes, si se corría sin --destino, DATA era ROOT/"datos" y el
+# script sobrescribía la base real. Ahora el destino por defecto es
+# datos_demo/ y escribir en datos/ exige --forzar-datos-reales explícito.
 _destino = None
 if "--destino" in sys.argv:
     _destino = Path(sys.argv[sys.argv.index("--destino") + 1]).resolve()
 elif os.environ.get("ATRIO_DATA_DIR"):
     _destino = Path(os.environ["ATRIO_DATA_DIR"]).resolve()
-DATA = _destino if _destino else (ROOT / "datos")
+if _destino is None:
+    DATA = ROOT / "datos_demo"
+else:
+    DATA = _destino
+_DATOS_REALES = (ROOT / "datos").resolve()
+if DATA.resolve() == _DATOS_REALES and (_DATOS_REALES / "atrio.sqlite3").exists() \
+        and "--forzar-datos-reales" not in sys.argv:
+    raise SystemExit(
+        "SEGURIDAD: el destino es la carpeta de datos reales (datos/) y ya "
+        "contiene atrio.sqlite3. La generación de la demo se canceló para no "
+        "sobrescribir tus datos. Corre sin --destino (escribe en datos_demo/) "
+        "o agrega --forzar-datos-reales solo si sabes lo que haces."
+    )
 RES = DATA / "recursos"
 RES.mkdir(parents=True, exist_ok=True)
 (RES / "acm").mkdir(parents=True, exist_ok=True)

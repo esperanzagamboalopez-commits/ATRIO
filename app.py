@@ -320,6 +320,19 @@ elif nav=='Respaldos':
  if st.button('Preparar respaldo completo de datos'):st.session_state['backup']=C.backup()
  if 'backup' in st.session_state:st.download_button('Descargar respaldo',st.session_state['backup'],file_name='ATRIO_RESPALDO_DATOS.zip')
  st.warning('No reemplaces la carpeta datos al actualizar el código. Conserva una descarga de respaldo antes de cada actualización.')
+ st.divider()
+ st.subheader('Restaurar desde un respaldo')
+ st.write('Restaura un ZIP creado con "Preparar respaldo completo de datos". Antes de tocar nada, ATRIO guarda un respaldo de seguridad del estado actual en datos/versiones/ (RESPALDO_ANTES_DE_RESTAURAR_*.zip). La restauración no toca la contraseña ni la llave de Gemini.')
+ archivo=st.file_uploader('Archivo ZIP de respaldo',type=['zip'],key='restore_zip')
+ if archivo is not None:
+  st.warning('La restauración sobrescribe los datos actuales con los del respaldo. No se puede restaurar mientras haya trabajos de PEA en curso.')
+  confirmar=st.checkbox('Entiendo que mis datos actuales serán reemplazados por los del respaldo.',key='restore_confirm')
+  if st.button('Restaurar este respaldo',type='primary',disabled=not confirmar,key='restore_go'):
+   try:
+    manifiesto=C.restore(archivo.getvalue())
+    st.success('Respaldo restaurado. Se guardó un respaldo de seguridad en datos/versiones/ por si quieres volver atrás. Cierra ATRIO y vuelve a abrirlo para ver los datos restaurados.')
+    st.write('Archivos restaurados:',len(manifiesto.get('incluidos',[])),'· Faltaban en el respaldo:',manifiesto.get('faltantes',[]))
+   except Exception as exc:st.error('No se pudo restaurar: '+str(exc))
 
 # Asistente flotante global: una sola instancia, al final de la página.
 FLOT.render()
