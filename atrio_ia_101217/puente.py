@@ -70,7 +70,9 @@ def responder_primero(pregunta, C, memoria):
 
     # Los subconjuntos de grupos requieren un filtro verificado; no sustituir
     # por el total institucional, ni siquiera cuando el lector viejo lo intente.
-    if ('grupo' in q or 'curso' in q) and _quiere_numero(q) and not ('pea' in q):
+    # Fase 3 (F3.0 = N2.1): el rechazo verificado solo aplica con ámbito
+    # SISAE/Programación; sin él, una pregunta de oferta caería aquí.
+    if ('grupo' in q or 'curso' in q) and _quiere_numero(q) and not ('pea' in q) and any(w in q for w in ('sisae', 'inscrit', 'alumn', 'estudiant', 'matricula', 'programacion')):
         return (fuentes.anotar('No tengo un **conteo verificado para ese filtro de grupos**. '
                 'No presentaré el total de la Programación como si fuera el subconjunto solicitado.',
                 fuente='Programación · filtro sin validar',unidad='grupos filtrados',
