@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import re
+import unicodedata
 from docx import Document
 from openpyxl import load_workbook
 import fitz
@@ -48,6 +49,28 @@ def _leer_memoria_segura(ruta):
         return {}, type(exc).__name__
 
 
+_EXCLUIR_NOMBRE = ('secret', 'clave', 'key', 'token', 'password')
+_EXCLUIR_RUTA = ('.streamlit',)
+
+
+def _excluido_de_indice(archivo):
+    """Fase 3 (F3.6): no indexar credenciales ni el propio índice."""
+    nombre = archivo.name.lower()
+    if archivo.suffix.lower() == '.lock':
+        return True
+    if archivo.name == 'memoria_carpetas.json':
+        return True
+    if any(p in nombre for p in _EXCLUIR_NOMBRE):
+        return True
+    return any(p in str(archivo).lower() for p in _EXCLUIR_RUTA)
+
+
+def _normal(texto):
+    """Normalizador local (Fase 3, F3.6): mismo criterio que nucleo.normal."""
+    t = unicodedata.normalize('NFKD', str(texto or '').casefold())
+    return ' '.join(re.findall(r'[a-z0-9]+', ''.join(c for c in t if not unicodedata.combining(c))))
+
+
 def indexar_carpeta(carpeta):
     ruta = Path(carpeta)
     if not ruta.exists() or not ruta.is_dir():
@@ -55,8 +78,13 @@ def indexar_carpeta(carpeta):
 
     base_conocimiento = {}
     archivos_leidos = 0
+    excluidos = []
     for archivo in ruta.rglob("*"):
         if not archivo.is_file() or archivo.name.startswith("~$"):
+            continue
+        # Fase 3 (F3.6): no indexar credenciales ni el propio índice.
+        if _excluido_de_indice(archivo):
+            excluidos.append(archivo.name)
             continue
         texto = ""
         try:
@@ -75,6 +103,9 @@ def indexar_carpeta(carpeta):
                 archivos_leidos += 1
         except (OSError, ValueError, RuntimeError):
             continue
+
+    if excluidos:
+        print(f"[ATRIO Índice] {len(excluidos)} archivo(s) no indexados por seguridad: {', '.join(excluidos)}")
 
     ruta_memoria = C.DATA / "memoria_carpetas.json"
     ruta_memoria.parent.mkdir(parents=True, exist_ok=True)
@@ -130,3 +161,31 @@ def buscar_en_memoria(pregunta):
         return f"Basado en tu archivo '{mejores[0][1]}':\n\n{mejores[0][2][:2000]}"
     return None
 
+
+def buscar_en_memoria_top(pregunta, k=3):
+    """Top-k archivos con cita estructurada (Fase 3, F3.6).
+
+    Misma puntuación por palabras clave que buscar_en_memoria, pero devuelve
+    los k mejores como piezas {archivo, fragmento, puntaje}. No toca
+    buscar_en_memoria, que se conserva sin cambios.
+    """
+    ruta = C.DATA / "memoria_carpetas.json"
+    memoria, problema = _leer_memoria_segura(ruta)
+    if problema or not memoria:
+        return []
+
+    stop = {"busca", "oficio", "carpeta", "documento", "pat", "memoria", "ejemplo", "dame", "para", "hacer", "el", "del", "los", "las", "que", "de"}
+    palabras = [_normal(p) for p in re.findall(r"[^\W\d_]{3,}", str(pregunta), flags=re.UNICODE)]
+    palabras = [p for p in palabras if p and p not in stop]
+    if not palabras:
+        return []
+
+    mejores = []
+    for archivo, contenido in memoria.items():
+        texto = str(contenido or "")
+        contenido_norm = _normal(texto)
+        score = sum(1 for p in palabras if p in contenido_norm or p in _normal(archivo))
+        if score:
+            mejores.append({"archivo": str(archivo), "fragmento": texto[:1500], "puntaje": score})
+    mejores.sort(key=lambda x: (x["puntaje"], x["archivo"]), reverse=True)
+    return mejores[:k]

@@ -123,6 +123,33 @@ def _clave_gemini():
         return ''
 
 
+def _modo_consultor_libre():
+    """True si el toggle del panel pide chat libre y F3.3 lo autorizó."""
+    try:
+        from atrio_ia_101217 import config as _cfg
+        if not bool(getattr(_cfg, 'GEMINI_EXTERNO_HABILITADO', False)):
+            return False
+    except Exception:
+        return False
+    try:
+        import streamlit as st
+        return bool(st.session_state.get("ai215_modo_libre", False))
+    except Exception:
+        return False
+
+
+def _ultimas_preguntas(n=3):
+    """Últimas preguntas del usuario (solo preguntas, sin respuestas)."""
+    try:
+        import streamlit as st
+        historial = st.session_state.get("ai215_chat", []) or []
+    except Exception:
+        return []
+    preguntas = [t.get("content", "") for t in historial
+                 if isinstance(t, dict) and t.get("role") == "user" and t.get("content")]
+    return preguntas[-n:]
+
+
 def _modelos_disponibles(key):
     """Consulta modelos autorizados por la clave, sin revelar su valor ni registros."""
     req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
@@ -168,7 +195,14 @@ def responder_local(pregunta, C, memoria):
         return re.sub(r'\s+', ' ', ''.join(c for c in s if unicodedata.category(c) != 'Mn').lower())
     
     q = normal(pregunta)
-    
+
+    # Fase 3 (F3.0 = N2.1 del Paso 2): el puente SISAE verificado responde
+    # antes que la intercepción directa de REG; REG queda como fallback.
+    from atrio_ia_101217.puente import responder_primero
+    primera_respuesta = responder_primero(pregunta, C, memoria)
+    if primera_respuesta is not None:
+        return primera_respuesta
+
     # INTERCEPCIÓN DIRECTA (Evita que el sistema se caiga)
     if any(k in q for k in ("cuesta", "precio", "costo", "vale", "oferta", "soldadura", "electricidad", "informatica")):
         return (REG.buscar_en_oferta_pdf(pregunta), "Oferta Educativa (PDF)", {})
@@ -176,16 +210,7 @@ def responder_local(pregunta, C, memoria):
         return (REG.consultar_alumnos_sisae(pregunta), "SISAE · Búsqueda", {})
     if any(k in q for k in ("oficio", "carpeta", "documento", "pat", "subdireccion", "memoria", "ejemplo")):
         return (REG.buscar_memoria(pregunta), "Centro de Conocimiento", {})
-        
-    # Si no es ninguna de las anteriores, el flujo normal sigue
-    from atrio_ia_101217.puente import responder_primero
-    primera_respuesta = responder_primero(pregunta, C, memoria)
-    if primera_respuesta is not None:
-        return primera_respuesta
-    # ... (el resto del código original sigue abajo)
 
-    if primera_respuesta is not None:
-        return primera_respuesta
     q = core.normal(pregunta)
     with closing(core.conectar(C.ROOT)) as db:
         groups = core.grupos(db)
@@ -308,6 +333,28 @@ def responder_con_normateca(pregunta, C, contexto=None):
                 estado,
             )
 
+    # Fase 3 (F3.5): consultor libre con Gemini, solo con evidencia local.
+    # Si el modo libre no está activo, no hay llave o Gemini falla, se sigue
+    # a la ruta local existente sin romper el chat.
+    if _modo_consultor_libre() and _clave_gemini():
+        try:
+            from atrio_ia_101217.consultor import responder_consultor
+            r = responder_consultor(pregunta, C, estado, historial=_ultimas_preguntas())
+            if r is not None:
+                return r
+        except Exception as exc:
+            print(f"[ATRIO Consultor] Caída a modo local: {type(exc).__name__}: {exc}")
+
+    # Fase 3 (F3.0 = N2.1 del Paso 2): el puente SISAE verificado responde
+    # antes que el router viejo (REG). REG queda como fallback.
+    try:
+        from atrio_ia_101217.puente import responder_primero
+        puente = responder_primero(pregunta, C, estado)
+        if puente is not None:
+            return puente
+    except Exception as exc:
+        print(f"[ATRIO Asistente] Puente SISAE: {type(exc).__name__}: {exc}")
+
     # Las fuentes concretas tienen prioridad sobre la búsqueda histórica genérica.
     try:
         import atrio_consultas_1012141 as REG
@@ -348,6 +395,9 @@ def panel(grupos,C):
         history.clear()
         st.session_state.pop("ai215_context",None)
         st.rerun()
+    hay_llave = bool(_clave_gemini())
+    side.toggle("Chat libre (Gemini)", value=hay_llave, key="ai215_modo_libre",
+                help="Libre: responde con Gemini a partir de tus fuentes. Local: solo fuentes locales, sin Gemini.")
     ask = None
     direct = None
     buttons = [("Resumen de grupos","¿Cuántos grupos hay en Programación?"),("Mis PEA","¿Cuántos PEA se han elaborado?"),("Buscar docente","Buscar docente"),("Simular término","Simular fecha de término")]
@@ -376,6 +426,13 @@ def panel(grupos,C):
         with st.chat_message(turn["role"]):
             st.markdown(turn["content"])
             if turn.get("source"): st.caption(turn["source"])
+    with st.expander("Registro de consultas (auditoría)"):
+        try:
+            import normateca as _N
+            for _r in _N.historial(10):
+                st.caption(f"{_r.get('at', '')} · {_r.get('modo', '')} · {_r.get('question', '')}")
+        except Exception as exc:
+            st.caption(f"No se pudo leer el registro de consultas ({type(exc).__name__}).")
     ask=st.chat_input("Pregunta por tus PEA, un docente, una fecha o la normativa DGCFT…",max_chars=2300) or ask
     if ask:
         try:
