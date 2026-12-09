@@ -27,6 +27,7 @@ def connect():
  CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, at TEXT, group_id TEXT, action TEXT, payload TEXT);
  CREATE TABLE IF NOT EXISTS status(group_id TEXT PRIMARY KEY, doc TEXT DEFAULT 'Sin verificar', mce TEXT DEFAULT 'Sin verificar', note TEXT DEFAULT '');
  CREATE TABLE IF NOT EXISTS artifacts(id TEXT PRIMARY KEY, group_id TEXT, created TEXT, path TEXT, content_path TEXT, fingerprint TEXT, reviewed INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS actividades_semanales(id INTEGER PRIMARY KEY, fecha TEXT, actividad TEXT, tipo TEXT, grupo_id TEXT DEFAULT '', fuente TEXT DEFAULT '', evidencia TEXT DEFAULT '', estado TEXT DEFAULT 'Pendiente', origen_clave TEXT UNIQUE, creado TEXT, actualizado TEXT, informe_semana TEXT DEFAULT '');
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);''');return c
 
 _PROGRAM_LOCK_LOCAL=threading.local()
