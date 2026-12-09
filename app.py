@@ -61,7 +61,7 @@ except FileNotFoundError as e:
 except Exception as e:
  st.error(f'No se pudo leer la programación: {safe_error(e)}. Revisa el archivo en Ajustes · Recursos; la aplicación sigue disponible.')
 a=tema.PRESETS[tema.activo()]['accent'];b=tema.PRESETS[tema.activo()]['gold']
-PAGES=['Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Seguimiento y MCE','Control escolar','Constancias y folios','Excel para MCE','Mis PEA','SISAE · Cortes','Auditoría histórica','Evaluación trimestral','Revisor','Asistente virtual','Normateca DGCFT','Ajustes','Respaldos']
+PAGES=['Inicio','Programación','Mi Calendario','Pendientes','Reprogramación','Adaptar PDF','Acciones Móviles','Preparar PEA','PEA históricos','Seguimiento y MCE','Control escolar','Constancias y folios','Excel para MCE','Mis PEA','SISAE · Cortes','Auditoría histórica','Evaluación trimestral','Revisor','Asistente virtual','Normateca DGCFT','Ajustes','Respaldos','Informe semanal']
 if 'jump' in st.session_state:st.session_state['_atrio_pagina_actual']=st.session_state.pop('jump')
 UI._ICONOS_MENU['Asistente virtual']=':material/auto_awesome:'
 nav=UI.menu_visual(OM.orden_actual(PAGES,C.setting('orden_menu',[])))
@@ -333,6 +333,10 @@ elif nav=='Respaldos':
     st.success('Respaldo restaurado. Se guardó un respaldo de seguridad en datos/versiones/ por si quieres volver atrás. Cierra ATRIO y vuelve a abrirlo para ver los datos restaurados.')
     st.write('Archivos restaurados:',len(manifiesto.get('incluidos',[])),'· Faltaban en el respaldo:',manifiesto.get('faltantes',[]))
    except Exception as exc:st.error('No se pudo restaurar: '+str(exc))
+
+elif nav=='Informe semanal':
+    import informe_semanal as INFSEM
+    INFSEM.panel(C, data, today)
 
 # Asistente flotante global: una sola instancia, al final de la página.
 FLOT.render()
