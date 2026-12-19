@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Inicio SISAE premium V6 (V4 + marcador visible; instalador corregido): panorama completo, filtros y texto sin simbolos raros.
+"""Inicio SISAE premium V7 (V4 + marcador visible; instalador corregido): panorama completo, filtros y texto sin simbolos raros.
 Solo conteos; no muestra nombres de alumnos ni datos personales.
 """
 from collections import Counter
@@ -17,7 +17,7 @@ try:
 except Exception:
     C = None
 
-SISAE_PREMIUM_V6 = "Inicio SISAE V6"
+SISAE_PREMIUM_V7 = "Inicio SISAE V7"
 
 ESPECIALIDADES = {
     "04-17": "Artes Gráficas",
@@ -192,7 +192,7 @@ def render(grupos=None, hoy=None, **_kwargs):
     por_curso = Counter(str(r.get("CLV_CURSO") or r.get("CLAVE_CURS") or "").strip()
                          for r in inscripciones)
 
-    st.caption(SISAE_PREMIUM_V6)
+    st.caption(SISAE_PREMIUM_V7)
     _calendario_simple(hoy)
     st.markdown("## SISAE")
     st.caption("Corte importado: " + _limpio(corte) +
