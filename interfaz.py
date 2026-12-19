@@ -259,3 +259,9 @@ def menu_visual(paginas):
             st.session_state['_atrio_pagina_actual'] = pagina
             st.rerun()
     return actual
+
+# ATRIO_V11_INICIO_INICIO
+def home(data, alerts, dark, soft, strong, today):
+    import inicio_sisae_v11
+    inicio_sisae_v11.render(data, today)
+# ATRIO_V11_INICIO_FIN
