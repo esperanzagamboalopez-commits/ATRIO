@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Inicio SISAE premium V4 (V3 + cargar_tareas para pendientes.py): panorama completo, filtros y texto sin simbolos raros.
+"""Inicio SISAE premium V5 (V4 + marcador visible; instalador corregido): panorama completo, filtros y texto sin simbolos raros.
 Solo conteos; no muestra nombres de alumnos ni datos personales.
 """
 from collections import Counter
@@ -16,6 +16,8 @@ try:
     import centro as C
 except Exception:
     C = None
+
+SISAE_PREMIUM_V5 = "Inicio SISAE V5"
 
 ESPECIALIDADES = {
     "04-17": "Artes Gráficas",
@@ -190,6 +192,7 @@ def render(grupos=None, hoy=None, **_kwargs):
     por_curso = Counter(str(r.get("CLV_CURSO") or r.get("CLAVE_CURS") or "").strip()
                          for r in inscripciones)
 
+    st.caption(SISAE_PREMIUM_V5)
     _calendario_simple(hoy)
     st.markdown("## SISAE")
     st.caption("Corte importado: " + _limpio(corte) +
