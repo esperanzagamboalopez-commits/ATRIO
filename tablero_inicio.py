@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Inicio SISAE premium V3: panorama completo, filtros y texto sin simbolos raros.
+"""Inicio SISAE premium V4 (V3 + cargar_tareas para pendientes.py): panorama completo, filtros y texto sin simbolos raros.
 Solo conteos; no muestra nombres de alumnos ni datos personales.
 """
 from collections import Counter
@@ -29,6 +29,41 @@ ESPECIALIDADES = {
     "23-65": "Administración",
 }
 
+
+def cargar_tareas(grupos, hoy):
+    """Compatibilidad con pendientes.py: misma logica del tablero original."""
+    import json
+    import calendario as CAL
+    from motor_pendientes import construir_pendientes
+    estados = {str(g["id"]): C.status(g["id"]) for g in grupos}
+    school = C.setting("hojas03_school", {}) or {}
+    credenciales = C.setting("hojas03_credentials", {}) or {}
+    festivos = []
+    ruta_festivos = C.ruta_dias_sin_clase()
+    if ruta_festivos and ruta_festivos.is_file():
+        try:
+            festivos = json.loads(ruta_festivos.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    alumnos = {}
+    periodos = {}
+    try:
+        import hojas
+        _, _, _, v, e, _ = hojas.snapshot(grupos)
+        alumnos = {str(k): len(v) for k, v in e.items()}
+        periodos = {str(k): v.get("periodo") for k, v in v.items()}
+    except Exception:
+        pass
+    eventos = []
+    try:
+        eventos = CAL.obtener_pendientes(limite=1500)
+    except Exception:
+        pass
+    return construir_pendientes(
+        grupos, hoy, estados=estados, estados_control_escolar=school,
+        estados_credenciales=credenciales, eventos_calendario=eventos,
+        dias_inhabiles=festivos, alumnos_por_grupo=alumnos, periodos_sisae=periodos
+    )
 
 def _limpio(texto):
     """Repara texto mal codificado (mojibake) y quita simbolos problematicos."""
