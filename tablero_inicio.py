@@ -4,6 +4,7 @@ Solo conteos; no muestra nombres de alumnos ni datos personales.
 """
 from collections import Counter
 from datetime import date
+import calendar as _cal
 import unicodedata
 import zipfile
 import io
@@ -129,6 +130,24 @@ def _fecha(valor):
         return None
 
 
+def _calendario_simple(hoy):
+    meses = ["enero","febrero","marzo","abril","mayo","junio","julio",
+             "agosto","septiembre","octubre","noviembre","diciembre"]
+    dias = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"]
+    total = _cal.monthrange(hoy.year, hoy.month)[1]
+    st.markdown("## %s %d de %s de %d" % (dias[hoy.weekday()].capitalize(),
+                hoy.day, meses[hoy.month - 1], hoy.year))
+    m = st.columns(3)
+    m[0].metric("Día actual", hoy.day)
+    m[1].metric("Días del mes", total)
+    m[2].metric("Días que faltan del mes", total - hoy.day)
+    semanas = _cal.monthcalendar(hoy.year, hoy.month)
+    st.table([{"Lun": d[0] or "", "Mar": d[1] or "", "Mié": d[2] or "",
+               "Jue": d[3] or "", "Vie": d[4] or "", "Sáb": d[5] or "",
+               "Dom": d[6] or ""} for d in semanas])
+    st.caption("Hoy es el día %d de %d del mes." % (hoy.day, total))
+
+
 def render(grupos=None, hoy=None, **_kwargs):
     hoy = hoy if isinstance(hoy, date) else date.today()
     grupos = [g for g in (grupos or []) if isinstance(g, dict)]
@@ -136,6 +155,7 @@ def render(grupos=None, hoy=None, **_kwargs):
     por_curso = Counter(str(r.get("CLV_CURSO") or r.get("CLAVE_CURS") or "").strip()
                          for r in inscripciones)
 
+    _calendario_simple(hoy)
     st.markdown("## SISAE")
     st.caption("Corte importado: " + _limpio(corte) +
                ". Solo conteos, sin datos personales.")
