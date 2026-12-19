@@ -168,26 +168,55 @@ def heading(title, soft, strong):
 
 
 def sisae_resume():
-    """Compact total from active SISAE cut. Never leak any student PII."""
+    """Hoja de inicio SISAE premium: solo conteos del corte activo, sin datos personales."""
     import centro as C
     import cortes
+    from collections import Counter
     p = C.RES / 'SISAE.zip'
     if not p.exists():
-        return '<div class="sisae-data"><span>Inscripciones SISAE</span><span class="subtle">Sin corte cargado · Importa un ZIP en SISAE · Cortes.</span></div>'
+        return ('<div class="sisae-data"><span>Panorama SISAE</span>'
+                '<span class="subtle">Sin corte cargado · Importa un ZIP en SISAE · Cortes.</span></div>')
     try:
         raw = p.read_bytes()
         tables = C.sisae_bytes(raw)
-        n = len(tables['INSCRIPCION.DBF'])
-        from collections import Counter
-        by = Counter(x.get('PERIODO', '').strip() for x in tables['INSCRIPCION.DBF'])
+        grupos = tables['PROG_CURSOS1.DBF']
+        inscripciones = tables['INSCRIPCION.DBF']
+        por_grupo = Counter((x.get('CLV_CURSO') or '').strip() for x in inscripciones)
+        con_alumnos = sum(1 for g in grupos if por_grupo.get((g.get('CLAVE_CURS') or '').strip(), 0))
+        alumnos = {(x.get('ID_ALUMNO') or '').strip() for x in inscripciones if (x.get('ID_ALUMNO') or '').strip()}
         digest = C.sha(raw)
         date_cut = C.setting('corte_' + digest, {}).get('date') or cortes.KNOWN.get(digest, 'Fecha sin verificar')
-        split = ' · '.join('P' + str(k) + ': ' + str(by.get(str(k), 0)) for k in range(1, 5) if by.get(str(k), 0))
-        return ('<div class="sisae-data"><div><strong>Inscripciones registradas en SISAE</strong>'
-                '<div class="subtle">Corte importado: ' + html.escape(date_cut) + ' · ' + html.escape(split) + '</div></div>'
-                '<span class="sisae-number">' + str(n) + '</span></div>')
+        def card(label, value, note):
+            return ('<div class="sisae-card"><span class="tiny">' + label + '</span>'
+                    '<span class="sisae-number">' + f'{value:,}' + '</span>'
+                    '<span class="subtle">' + note + '</span></div>')
+        cards = ''.join([
+            card('Cursos dados de alta en SISAE', len(grupos), f'{con_alumnos} con alumnos · {len(grupos) - con_alumnos} sin alumnos'),
+            card('Alumnos inscritos', len(inscripciones), 'Inscripciones registradas en el corte'),
+            card('Alumnos únicos', len(alumnos), 'Sin contar repetidos en otro curso'),
+        ])
+        por_periodo = Counter((g.get('PERIODO') or '').strip() for g in grupos)
+        insc_periodo = Counter((x.get('PERIODO') or '').strip() for x in inscripciones)
+        periodos = ''.join(
+            '<div class="sisae-row"><span>Periodo ' + html.escape(k) + '</span>'
+            '<strong>' + str(por_periodo[k]) + ' grupos</strong>'
+            '<span class="subtle">' + str(insc_periodo.get(k, 0)) + ' inscripciones</span></div>'
+            for k in sorted(por_periodo) if k)
+        esp_de = {(g.get('CLAVE_CURS') or '').strip(): ((g.get('CLV_AREA') or '').strip() + '-' + (g.get('CLV_ESP') or '').strip()) for g in grupos}
+        grupos_esp = Counter(esp_de.values())
+        insc_esp = Counter(esp_de.get((x.get('CLV_CURSO') or '').strip(), 'Sin especialidad') for x in inscripciones)
+        especialidades = ''.join(
+            '<div class="sisae-row"><span>Especialidad ' + html.escape(k) + '</span>'
+            '<strong>' + str(grupos_esp[k]) + ' grupos</strong>'
+            '<span class="subtle">' + str(insc_esp.get(k, 0)) + ' inscripciones</span></div>'
+            for k, _ in grupos_esp.most_common())
+        return ('<div class="sisae-premium"><div class="row"><strong>Panorama SISAE</strong>'
+                '<span class="subtle">Corte importado: ' + html.escape(str(date_cut)) + '</span></div>'
+                '<div class="sisae-cards">' + cards + '</div>'
+                '<div class="sisae-cols"><div><h3>Por periodo de inicio</h3>' + (periodos or '<p class="subtle">Sin periodo en el corte.</p>') + '</div>'
+                '<div><h3>Por especialidad</h3>' + (especialidades or '<p class="subtle">Sin especialidad en el corte.</p>') + '</div></div></div>')
     except Exception:
-        return '<div class="sisae-data"><span>Inscripciones SISAE</span><span class="subtle">No se pudo leer el corte activo. Revisar en SISAE · Cortes.</span></div>'
+        return '<div class="sisae-data"><span>Panorama SISAE</span><span class="subtle">No se pudo leer el corte activo. Revisar en SISAE · Cortes.</span></div>'
 
 
 def home_html(data, alerts, dark, soft, strong, today):
@@ -215,7 +244,7 @@ def home_html(data, alerts, dark, soft, strong, today):
 
 
 def home(data, alerts, dark, soft, strong, today):
-    st.iframe(home_html(data, alerts, dark, soft, strong, today), height=1250)
+    st.iframe(home_html(data, alerts, dark, soft, strong, today), height=980)
 
 
 # ATRIO · Navegación visual nativa de Streamlit.
